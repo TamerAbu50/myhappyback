@@ -6,6 +6,7 @@ import { Orb } from '../components/Orb'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db/db'
 import { setSetting } from '../lib/hooks'
+import { addQuestion, useQuestions } from './Appointment'
 import { ask, AssistantError, type ChatMsg } from '../lib/assistant'
 
 const SUGGEST = [
@@ -29,6 +30,8 @@ export default function Assistant() {
   const [error, setError] = useState<string>()
   const end = useRef<HTMLDivElement>(null)
   const loaded = useRef(false)
+  const questions = useQuestions()
+  const [kept, setKept] = useState<number>()
 
   useEffect(() => { if (stored && !loaded.current) { loaded.current = true; setMsgs(stored.chat ?? []) } }, [stored])
   useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }) }, [msgs, live])
@@ -79,6 +82,11 @@ export default function Assistant() {
           <div key={i} style={{ display: 'contents' }}>
             <div className={`bubble bubble--${m.role === 'user' ? 'me' : 'ai'}`}>{m.text}</div>
             {m.note && <div className="bubble bubble--note">{m.note}</div>}
+            {m.role !== 'user' && i === msgs.length - 1 && i > 0 && msgs[i - 1].role === 'user' && live === undefined && (
+              kept === i
+                ? <p className="keep" role="status"><Icon name="check" /> Für den nächsten Termin gemerkt</p>
+                : <button className="keep" onClick={async () => { await addQuestion(questions, msgs[i - 1].text); setKept(i) }}><Icon name="calendar" /> Diese Frage für den Termin merken</button>
+            )}
           </div>
         ))}
         {live !== undefined && (

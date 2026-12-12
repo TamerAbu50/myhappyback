@@ -10,7 +10,8 @@ export async function importFile(file: File): Promise<ImportResult> {
   const media = await Promise.all((data.media ?? []).map(async (m: { blob: string }) => ({ ...m, blob: await (await fetch(m.blob)).blob() })))
   if (data.kind === 'paket') return importPackage(data, media)
   await db.transaction('rw', [db.profile, db.exercises, db.plans, db.sessions, db.diary, db.media, db.settings], async () => {
-    await Promise.all([db.profile.clear(), db.exercises.clear(), db.plans.clear(), db.sessions.clear(), db.diary.clear(), db.media.clear()])
+    // Videos sind nie in einer Sicherung, deshalb bleiben sie erhalten
+    await Promise.all([db.profile.clear(), db.exercises.clear(), db.plans.clear(), db.sessions.clear(), db.diary.clear(), db.media.filter((m) => m.kind !== 'video').delete()])
     await db.profile.bulkPut(data.profile)
     await db.exercises.bulkPut(data.exercises)
     await db.plans.bulkPut(data.plans)

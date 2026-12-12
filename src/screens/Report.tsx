@@ -7,9 +7,10 @@ import { Icon } from '../components/Icon'
 import { TrendChart } from '../components/TrendChart'
 import { MOOD_LABEL } from '../components/Face'
 import { insights, rangeDays } from '../lib/insights'
-import { useProfile } from '../lib/hooks'
+import { useProfile, useSetting } from '../lib/hooks'
 import { MOOD_COLOR, MOOD_TICKS, PAIN_COLOR, PAIN_TICKS, useSeries } from './Trend'
 import { REGION_LABEL } from './ProfileScreen'
+import { apptLabel, useQuestions } from './Appointment'
 
 const d = (s: string) => new Date(s + 'T12:00').toLocaleDateString('de-DE', { day: 'numeric', month: 'short', year: 'numeric' })
 
@@ -17,6 +18,8 @@ const d = (s: string) => new Date(s + 'T12:00').toLocaleDateString('de-DE', { da
 export default function Report() {
   const [days, setDays] = useState(30)
   const s = useSeries(days)
+  const openQ = useQuestions()?.filter((q) => !q.done) ?? []
+  const appt = useSetting<string>('appointment')
   const profile = useProfile()
   const plans = useLiveQuery(() => db.plans.toArray())
   if (!s) return null
@@ -46,7 +49,14 @@ export default function Report() {
 
       <div className="report card" style={{ margin: '0 var(--pad)' }}>
         <h2 style={{ marginTop: 0 }}>Verlaufsbericht Skoliose-Training</h2>
-        <p style={{ margin: 0, color: 'var(--ink-2)' }}>{d(from)} bis {d(dates[dates.length - 1])} · Selbstaufzeichnung mit dem Schroth-Begleiter</p>
+        <p style={{ margin: 0, color: 'var(--ink-2)' }}>{d(from)} bis {d(dates[dates.length - 1])} · Selbstaufzeichnung mit dem Schroth-Begleiter{appt ? ` · Termin am ${apptLabel(appt)}` : ''}</p>
+
+        {openQ.length > 0 && (
+          <>
+            <h2>Meine Fragen</h2>
+            <ol className="report__q">{openQ.map((q) => <li key={q.id}>{q.text}</li>)}</ol>
+          </>
+        )}
 
         {profile && (profile.curves.length > 0 || profile.tSide) && (
           <>

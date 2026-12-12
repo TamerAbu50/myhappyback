@@ -632,3 +632,38 @@ input, textarea { caret-color: var(--mint); }
 .cardhead { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 0 14px; min-height: 28px; }
 .cardhead h2 { margin: 0; animation: fade-up 0.35s var(--ease-out); }
 .cardhead a { flex: none; font-size: 15px; font-weight: 650; }
+
+/* Erweiterungen: Kurztraining, Spiegel, Video, Terminfragen */
+.btn--quiet { background: transparent; color: var(--ink-2); box-shadow: none; min-height: 48px; margin-top: 6px; font-weight: 600; }
+.btn--quiet:active { background: rgba(255, 255, 255, 0.08); }
+.btnrow { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+label.btn { cursor: pointer; }
+.chip--mini { min-height: 32px; padding: 0 12px; font-size: 14px; flex: none; }
+.check--ok:checked { background: var(--action); }
+.player__tools { display: flex; gap: 8px; }
+.player__tools .navbtn[aria-pressed='true'] { background: var(--mint-soft); color: var(--action-ink); }
+.player__hint { margin: 0; color: var(--warn); font-size: 15px; line-height: 21px; text-align: center; }
+.mirror {
+  width: 100%; height: 32vh; object-fit: cover; transform: scaleX(-1);
+  border-radius: 26px; background: rgba(0, 0, 0, 0.25); box-shadow: var(--shadow);
+}
+.addline { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; }
+.addline input {
+  flex: 1; min-width: 0; min-height: 52px; padding: 0 18px; border: 0; border-radius: 22px; outline: none;
+  background: var(--surface); box-shadow: var(--shadow); color: var(--ink); font-size: 17px;
+}
+.addline input::placeholder { color: var(--ink-3); }
+.addline input:focus-visible { box-shadow: 0 0 0 2px var(--action); }
+.keep {
+  align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; margin: -2px 0 4px;
+  padding: 8px 14px; border: 0; border-radius: 999px; background: var(--mint-soft); color: var(--action-ink);
+  font-size: 14px; font-weight: 650; cursor: pointer;
+}
+p.keep { background: transparent; cursor: default; }
+.keep svg { width: 16px; height: 16px; }
+.report__q { margin: 0; padding-left: 22px; line-height: 24px; }
+.player__main--mirror { gap: 12px; padding-top: 8px; }
+.player__main--mirror .orb-stage { max-width: 190px; }
+.player__main--mirror .orb-stage__big { font-size: 24px; }
+.player__main--mirror .orb-stage__num { font-size: 52px; }
+.player__main--mirror .orb-stage__small { font-size: 13px; margin-top: 4px; }

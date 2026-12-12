@@ -7,8 +7,9 @@ import { MoodPicker } from '../components/MoodPicker'
 import { BodyMap } from '../components/BodyMap'
 import { Calendar } from '../components/Calendar'
 import { isoDate } from '../lib/dates'
-import { useDiary, useDiaryEntry } from '../lib/hooks'
+import { useDiary, useDiaryEntry, useSetting } from '../lib/hooks'
 import { DIARY_TAGS } from '../lib/labels'
+import { apptLabel, useQuestions } from './Appointment'
 
 const fmt = (d: string) =>
   new Date(d + 'T12:00').toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })
@@ -20,6 +21,9 @@ export default function Diary() {
   const isToday = date === isoDate()
   const entry = useDiaryEntry(date)
   const all = useDiary()
+  const questions = useQuestions()
+  const appt = useSetting<string>('appointment')
+  const openQ = questions?.filter((q) => !q.done).length ?? 0
   const trained = useLiveQuery(async () => new Set((await db.sessions.toArray()).filter((s) => s.finishedAt).map((s) => s.date)))
 
   const patch = (p: Partial<DiaryEntry>) => entry && db.diary.update(date, { ...p, updatedAt: Date.now() })
@@ -81,6 +85,8 @@ export default function Diary() {
           </Section>
           <Section>
             <Group>
+              <Row to="/tagebuch/termin" icon="calendar" tone="mint" title="Nächster Termin"
+                sub={[apptLabel(appt), openQ ? `${openQ} ${openQ === 1 ? 'Frage' : 'Fragen'} notiert` : 'Fragen sammeln, damit nichts vergessen wird'].filter(Boolean).join(' · ')} />
               <Row to="/tagebuch/verlauf" icon="chart" title="Verlauf und Zusammenhänge" sub="Befinden, Schmerz und Training im Zeitverlauf" />
               <Row to="/mehr/bericht" icon="print" tone="rose" title="Bericht für die Ärztin oder den Arzt" sub="Zum Drucken oder als PDF" />
             </Group>

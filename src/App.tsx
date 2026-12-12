@@ -18,6 +18,7 @@ import Report from './screens/Report'
 import Achievements from './screens/Achievements'
 import Assistant from './screens/Assistant'
 import DataScreen from './screens/DataScreen'
+import Appointment from './screens/Appointment'
 
 function Shell() {
   const { pathname } = useLocation()
@@ -36,6 +37,7 @@ function Shell() {
         <Route path="/training/:planId" element={<Player />} />
         <Route path="/tagebuch" element={<Diary />} />
         <Route path="/tagebuch/verlauf" element={<Trend />} />
+        <Route path="/tagebuch/termin" element={<Appointment />} />
         <Route path="/tagebuch/:date" element={<Diary />} />
         <Route path="/mehr" element={<More />} />
         <Route path="/mehr/profil" element={<ProfileScreen />} />

@@ -27,6 +27,7 @@ export default function PlanDetail() {
     ;[items[i], items[j]] = [items[j], items[i]]
     save({ items })
   }
+  const toggleCore = (i: number) => save({ items: plan.items.map((it, k) => (k === i ? { ...it, core: !it.core } : it)) })
   const remove = (i: number) => save({ items: plan.items.filter((_, k) => k !== i) })
   const add = (exId: string) => {
     const e = byId.get(exId)!
@@ -60,7 +61,7 @@ export default function PlanDetail() {
 
       {hasUnapproved && <Section><Note>Dieser Plan enthält nicht freigegebene Übungen.</Note></Section>}
 
-      <Section head={`Übungen (${plan.items.length})`} foot="Reihenfolge mit den Pfeilen ändern.">
+      <Section head={`Übungen (${plan.items.length})`} foot="Reihenfolge mit den Pfeilen ändern. „Kurz“ markiert die Übungen für das 5-Minuten-Training an schlechten Tagen, ohne Markierung nimmt die App die ersten drei.">
         <Group>
           {plan.items.map((it, i) => {
             const e = byId.get(it.exerciseId)
@@ -70,6 +71,7 @@ export default function PlanDetail() {
                   <span className="row__title" style={{ display: 'block' }}>{e?.title ?? 'Gelöschte Übung'}</span>
                   <span className="row__sub num" style={{ display: 'block' }}>{it.reps} × {it.breaths ? `${it.breaths} Atemzüge` : `${it.holdSeconds} s`}{it.sets > 1 ? ` · ${it.sets} Sätze` : ''} · {it.restSeconds} s Pause</span>
                 </span>
+                <button className="chip chip--mini" aria-pressed={!!it.core} aria-label={`${e?.title ?? 'Übung'} im 5-Minuten-Training`} onClick={() => toggleCore(i)}>Kurz</button>
                 <button className="navbtn navbtn--icon" aria-label="Nach oben" onClick={() => move(i, -1)} disabled={i === 0}><Icon name="back" className="up" /></button>
                 <button className="navbtn navbtn--icon" aria-label="Entfernen" onClick={() => remove(i)}><Icon name="close" /></button>
               </div>
@@ -81,6 +83,10 @@ export default function PlanDetail() {
             <Row onClick={() => setAdding(true)} icon="plus" title={<span style={{ color: 'var(--action-ink)', fontWeight: 650 }}>Übung hinzufügen</span>} chevron={false} />
           )}
         </Group>
+      </Section>
+
+      <Section>
+        <Group><Row to="/mehr/daten" icon="calendar" title="Erinnerung im Kalender" sub="Wiederkehrende Termine für deine Trainingstage anlegen" /></Group>
       </Section>
 
       <Section>

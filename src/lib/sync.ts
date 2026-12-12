@@ -15,7 +15,7 @@ import { db } from '../db/db'
 const LS = {
   repo: 'sync.repo', token: 'sync.token', auto: 'sync.auto', dirty: 'sync.dirty',
   sha: 'sync.sha', media: 'sync.media', lastCloud: 'sync.lastCloud', lastFile: 'sync.lastFile',
-  error: 'sync.error', device: 'sync.device',
+  error: 'sync.error', device: 'sync.device', checked: 'sync.checked',
 } as const
 const get = (k: string) => localStorage.getItem(k) ?? undefined
 const set = (k: string, v?: string) => (v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v))
@@ -56,8 +56,11 @@ export const lastBackup = (s: SyncState) => Math.max(s.lastCloud ?? 0, s.lastFil
 type Snapshot = Awaited<ReturnType<typeof collect>>
 const SECRET_SETTINGS = ['anthropicKey']
 
+/** Videos sind zu groß für die Sicherung und bleiben nur auf dem Gerät. */
+export const backupMedia = async () => (await db.media.toArray()).filter((m) => m.kind !== 'video')
+
 async function collect() {
-  const media = await db.media.toArray()
+  const media = await backupMedia()
   return {
     app: 'schroth-begleiter', version: 2, kind: 'sync', exportedAt: new Date().toISOString(), device: deviceId(),
     profile: await db.profile.toArray(), exercises: await db.exercises.toArray(), plans: await db.plans.toArray(),
@@ -69,11 +72,11 @@ async function collect() {
 
 let muted = false
 /** Ersetzt den kompletten Datenstand. Löst selbst keine neue Sicherung aus. */
-async function replaceAll(data: Snapshot, media: { id: string; kind: 'image'; createdAt: number; blob: Blob }[]) {
+async function replaceAll(data: Snapshot, media: { id: string; kind: 'image' | 'video'; createdAt: number; blob: Blob }[]) {
   muted = true
   try {
     await db.transaction('rw', [db.profile, db.exercises, db.plans, db.sessions, db.diary, db.media, db.settings], async () => {
-      await Promise.all([db.profile.clear(), db.exercises.clear(), db.plans.clear(), db.sessions.clear(), db.diary.clear(), db.media.clear()])
+      await Promise.all([db.profile.clear(), db.exercises.clear(), db.plans.clear(), db.sessions.clear(), db.diary.clear(), db.media.filter((m) => m.kind !== 'video').delete()])
       await db.profile.bulkPut(data.profile)
       await db.exercises.bulkPut(data.exercises)
       await db.plans.bulkPut(data.plans)
@@ -145,7 +148,7 @@ async function putFile(path: string, base64: string, message: string, sha?: stri
 
 async function uploadMedia() {
   const done = new Set<string>(JSON.parse(get(LS.media) ?? '[]'))
-  const missing = (await db.media.toArray()).filter((m) => !done.has(m.id))
+  const missing = (await backupMedia()).filter((m) => !done.has(m.id))
   if (!missing.length) return
   // Was schon im Repo liegt, nicht erneut hochladen
   try {
@@ -228,6 +231,20 @@ export function disconnectCloud() {
   emit()
 }
 
+/**
+ * Einmal am Tag prüfen, ob der Zugang noch gilt. Sonst fiele ein abgelaufener
+ * Schlüssel erst auf, wenn die nächste Änderung nicht mehr gesichert werden kann.
+ */
+async function checkCloud() {
+  if (!cloudReady() || !navigator.onLine || Date.now() - (Number(get(LS.checked)) || 0) < 86_400_000) return
+  try {
+    await gh('')
+    set(LS.checked, String(Date.now()))
+  } catch (e) {
+    if (e instanceof GitHubError) { set(LS.error, e.message); emit() }
+  }
+}
+
 export function setAuto(on: boolean) { set(LS.auto, on ? '1' : '0'); emit() }
 
 // ---------- Automatik ----------
@@ -254,6 +271,7 @@ export function startAutoBackup() {
   }
   // Offene Änderungen vom letzten Mal nachholen
   if (get(LS.dirty) === '1') schedule(1500)
+  else void checkCloud()
   // Beim Verlassen der App sofort sichern
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden' && get(LS.dirty) === '1') schedule(0)
@@ -264,7 +282,7 @@ export function startAutoBackup() {
 // ---------- Datei-Sicherung ----------
 
 export async function backupToFile() {
-  const media = await db.media.toArray()
+  const media = await backupMedia()
   const data = {
     ...(await collect()), kind: 'backup',
     media: await Promise.all(media.map(async (m) => ({ id: m.id, kind: m.kind, createdAt: m.createdAt, blob: await blobToDataUrl(m.blob) }))),

@@ -63,6 +63,8 @@ export interface Exercise {
   mistakes: string[]
   caution?: string
   imageId?: string
+  /** Eigenes Video, nur auf diesem Gerät, nicht in der Sicherung. */
+  videoId?: string
   createdAt: number
   updatedAt: number
 }
@@ -75,6 +77,8 @@ export interface PlanItem {
   breaths?: number
   holdSeconds: number
   restSeconds: number
+  /** Gehört zum 5-Minuten-Training für schlechte Tage. */
+  core?: boolean
 }
 
 export interface Plan {
@@ -98,6 +102,8 @@ export interface Session {
   /** Befinden vor und nach dem Training, für die Auswertung. */
   moodBefore?: Mood
   moodAfter?: Mood
+  /** Kurzversion für schlechte Tage. */
+  short?: boolean
 }
 
 /** 1 = gut, 2 = okay, 3 = mäßig, 4 = schlecht */
@@ -116,7 +122,15 @@ export interface DiaryEntry {
 export interface MediaItem {
   id: string
   blob: Blob
-  kind: 'image'
+  kind: 'image' | 'video'
+  createdAt: number
+}
+
+/** Frage für den nächsten Arzt- oder Therapietermin (in settings.questions). */
+export interface Question {
+  id: string
+  text: string
+  done: boolean
   createdAt: number
 }
 

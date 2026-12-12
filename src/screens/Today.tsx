@@ -31,10 +31,13 @@ export default function Today() {
   const sync = useSync()
   const hasData = useLiveQuery(async () => (await db.diary.count()) + (await db.sessions.count()) > 0)
   const last = lastBackup(sync)
+  const cloud = !!sync.repo && sync.hasToken
   const backupIssue = sync.error ? `Sicherung gestört: ${sync.error}`
-    : hasData && daysSince(last) >= 7 ? (last ? `Letzte Sicherung ${ago(last)}. Jetzt sichern, damit nichts verloren geht.` : 'Deine Einträge sind noch nicht gesichert. Einmal einrichten, dann läuft es automatisch.')
+    // Mit Cloud: nur warnen, wenn Änderungen seit über einem Tag nicht hochgehen. Sonst nach einer Woche ohne Datei-Sicherung.
+    : hasData && (cloud ? sync.dirty && daysSince(last) >= 1 : daysSince(last) >= 7) ? (cloud ? 'Deine letzten Einträge sind noch nicht in der Cloud. Einmal mit Internet öffnen oder unter Daten nachsehen.' : last ? `Letzte Sicherung ${ago(last)}. Jetzt sichern, damit nichts verloren geht.` : 'Deine Einträge sind noch nicht gesichert. Einmal einrichten, dann läuft es automatisch.')
     : undefined
   const done = !!plan && !!sessions?.some((s) => s.planId === plan.id && s.finishedAt)
+  const rough = !!entry && (entry.mood >= 3 || (entry.pain ?? 0) >= 5)
   const week = stats?.week
 
   return (
@@ -63,16 +66,21 @@ export default function Today() {
             <div style={{ minWidth: 0 }}>
               <p className="trainer__name" style={{ marginTop: 0 }}>{plan ? plan.name : week?.met && week.done > 0 ? 'Wochenziel erreicht' : 'Heute trainingsfrei'}</p>
               <p className="trainer__meta">
-                {plan ? `${done ? 'Heute erledigt' : 'Heute dran'} · ${plan.items.length} Übungen · etwa ${planMinutes(plan)} Min.`
+                {plan ? (rough && !done ? 'Kein guter Tag? Die Kurzversion reicht heute völlig.' : `${done ? 'Heute erledigt' : 'Heute dran'} · ${plan.items.length} Übungen · etwa ${planMinutes(plan)} Min.`)
                   : week && week.goal > week.done ? `Noch ${week.goal - week.done} Training${week.goal - week.done === 1 ? '' : 's'} diese Woche` : 'Erholung gehört dazu.'}
               </p>
             </div>
           </div>
-          {plan ? (
+          {plan ? (<>
             <button className={`btn btn--xl${done ? ' btn--tinted' : ''}`} onClick={() => navigate(`/training/${plan.id}`)}>
               <Icon name="play" /> {done ? 'Noch einmal trainieren' : 'Training starten'}
             </button>
-          ) : (
+            {!done && plan.items.length > 2 && (
+              <button className="btn btn--quiet" onClick={() => navigate(`/training/${plan.id}?kurz=1`)}>
+                <Icon name="leaf" /> Nur 5 Minuten
+              </button>
+            )}
+          </>) : (
             <Link className="btn btn--tinted" to="/plan" style={{ marginTop: 18 }}>Pläne ansehen</Link>
           )}
           {week && (
