@@ -1,0 +1,4 @@
+data/
+caddy/
+.env
+Caddyfile

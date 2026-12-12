@@ -1,11 +1,13 @@
 import { useSyncExternalStore } from 'react'
 import { db } from '../db/db'
+import { connectVps, forgetVps, RemoteError, vps, vpsReady, vpsUrl } from './vps'
 
 /**
  * Datensicherung ausserhalb des Browsers.
  *
- * 1. Cloud: automatische Sicherung in ein privates GitHub-Repo (data.json + media/<id>.jpg).
- *    Jede Sicherung ist ein Commit, damit bleibt jeder Stand in der Git-Historie abrufbar.
+ * 1. Cloud, automatisch, eines von beiden:
+ *    a) eigener Server (lib/vps.ts): Ende-zu-Ende verschlüsselt, der Server hält die letzten Stände.
+ *    b) privates GitHub-Repo (data.json + media/<id>.jpg), jeder Stand als Commit.
  * 2. Datei: Teilen-Menü von iOS („In Dateien sichern“ → iCloud Drive).
  *
  * Zugangsdaten und Status liegen in localStorage, nicht in der Datenbank,
@@ -25,6 +27,8 @@ const deviceId = () => get(LS.device) ?? (set(LS.device, crypto.randomUUID()), g
 // ---------- Status für die Oberfläche ----------
 
 export interface SyncState {
+  provider?: 'vps' | 'github'
+  server?: string
   repo?: string
   hasToken: boolean
   auto: boolean
@@ -39,6 +43,7 @@ let snapshot: SyncState = readState()
 const listeners = new Set<() => void>()
 function readState(): SyncState {
   return {
+    provider: provider(), server: vpsUrl()?.replace(/^https?:\/\//, ''),
     repo: get(LS.repo), hasToken: !!get(LS.token), auto: get(LS.auto) !== '0', busy,
     dirty: get(LS.dirty) === '1', lastCloud: Number(get(LS.lastCloud)) || undefined,
     lastFile: Number(get(LS.lastFile)) || undefined, error: get(LS.error),
@@ -47,7 +52,10 @@ function readState(): SyncState {
 function emit() { snapshot = readState(); listeners.forEach((l) => l()) }
 export const useSync = () => useSyncExternalStore((l) => (listeners.add(l), () => listeners.delete(l)), () => snapshot)
 
-export const cloudReady = () => !!get(LS.repo) && !!get(LS.token)
+function provider(): SyncState['provider'] {
+  return vpsReady() ? 'vps' : get(LS.repo) && get(LS.token) ? 'github' : undefined
+}
+export const cloudReady = () => !!provider()
 /** Jüngste erfolgreiche Sicherung, egal ob Cloud oder Datei. */
 export const lastBackup = (s: SyncState) => Math.max(s.lastCloud ?? 0, s.lastFile ?? 0) || undefined
 
@@ -99,10 +107,7 @@ const b64 = {
   toBytes(str: string) { return Uint8Array.from(atob(str.replace(/\s/g, '')), (c) => c.charCodeAt(0)) },
 }
 
-class GitHubError extends Error {
-  status: number
-  constructor(status: number, msg: string) { super(msg); this.status = status }
-}
+class GitHubError extends RemoteError {}
 
 async function gh(path: string, init: RequestInit & { raw?: boolean } = {}) {
   const repo = get(LS.repo), token = get(LS.token)
@@ -163,26 +168,60 @@ async function uploadMedia() {
   set(LS.media, JSON.stringify([...done]))
 }
 
+const CONFLICT = 'In der Cloud liegt ein neuerer Stand von einem anderen Gerät. Unter Mehr → Daten entscheiden: wiederherstellen oder überschreiben.'
+
+/** Nach dem ersten Erfolg auf dem eigenen Server wird GitHub nicht mehr gebraucht. */
+function retireGithub() { if (provider() === 'vps' && get(LS.token)) { set(LS.repo); set(LS.token) } }
+
+async function backupToVps(force: boolean) {
+  const done = new Set<string>(JSON.parse(get(LS.media) ?? '[]'))
+  const missing = (await backupMedia()).filter((m) => !done.has(m.id))
+  if (missing.length) {
+    const have = await vps.listMedia()
+    for (const m of missing) {
+      if (!have.has(m.id)) await vps.putMedia(m.id, new Uint8Array(await m.blob.arrayBuffer()))
+      done.add(m.id)
+      set(LS.media, JSON.stringify([...done]))
+    }
+  }
+  const data = await collect()
+  const json = new TextEncoder().encode(JSON.stringify(data))
+  let version = get(LS.sha)
+  try {
+    version = await vps.write(json, version)
+  } catch (e) {
+    if (!(e instanceof RemoteError && e.status === 412)) throw e
+    // Zwischendurch hat jemand gesichert: nur überschreiben, wenn es dieses Gerät war oder es so gewollt ist
+    const remote = await vps.read()
+    const other = remote && (JSON.parse(new TextDecoder().decode(remote.bytes)) as Snapshot).device !== deviceId()
+    if (other && !force) throw new Error(CONFLICT)
+    version = await vps.write(json, remote?.version)
+  }
+  set(LS.sha, version)
+}
+
 /** Lädt den aktuellen Stand hoch. force: auch wenn zuletzt ein anderes Gerät gesichert hat. */
 export async function backupToCloud({ force = false } = {}) {
   if (busy) return
   busy = true; emit()
   try {
-    await uploadMedia()
-    const data = await collect()
-    const json = new TextEncoder().encode(JSON.stringify(data, null, 1))
-    let sha = get(LS.sha)
-    const remote = await readRemote()
-    if (remote && remote.sha !== sha) {
-      // Jemand anderes (z. B. ein zweites Gerät) hat zwischendurch gesichert: nicht blind überschreiben.
-      if (!force && remote.data.device !== deviceId()) {
-        throw new Error('In der Cloud liegt ein neuerer Stand von einem anderen Gerät. Unter Mehr → Daten entscheiden: wiederherstellen oder überschreiben.')
+    if (provider() === 'vps') {
+      await backupToVps(force)
+      retireGithub()
+    } else {
+      await uploadMedia()
+      const data = await collect()
+      const json = new TextEncoder().encode(JSON.stringify(data, null, 1))
+      let sha = get(LS.sha)
+      const remote = await readRemote()
+      if (remote && remote.sha !== sha) {
+        // Jemand anderes (z. B. ein zweites Gerät) hat zwischendurch gesichert: nicht blind überschreiben.
+        if (!force && remote.data.device !== deviceId()) throw new Error(CONFLICT)
+        sha = remote.sha
       }
-      sha = remote.sha
+      if (!remote) sha = undefined
+      set(LS.sha, await putFile('data.json', b64.fromBytes(json), `Sicherung ${data.exportedAt.slice(0, 16).replace('T', ' ')}`, sha))
     }
-    if (!remote) sha = undefined
-    const newSha = await putFile('data.json', b64.fromBytes(json), `Sicherung ${data.exportedAt.slice(0, 16).replace('T', ' ')}`, sha)
-    set(LS.sha, newSha)
     set(LS.lastCloud, String(Date.now()))
     set(LS.dirty)
     set(LS.error)
@@ -196,15 +235,20 @@ export async function backupToCloud({ force = false } = {}) {
 export async function restoreFromCloud() {
   busy = true; emit()
   try {
-    const remote = await readRemote()
+    const onVps = provider() === 'vps'
+    const v = onVps ? await vps.read() : undefined
+    const remote = onVps
+      ? v && { sha: v.version, data: JSON.parse(new TextDecoder().decode(v.bytes)) as Snapshot }
+      : await readRemote()
     if (!remote) throw new Error('In der Cloud liegt noch keine Sicherung.')
     const media = []
     for (const m of remote.data.media ?? []) {
-      const blob = await (await gh(`/contents/media/${m.id}.jpg`, { raw: true })).blob()
+      const blob = onVps ? await vps.getMedia(m.id) as BlobPart : await (await gh(`/contents/media/${m.id}.jpg`, { raw: true })).blob()
       media.push({ id: m.id, kind: m.kind, createdAt: m.createdAt, blob: new Blob([blob], { type: m.type }) })
     }
     await replaceAll(remote.data, media)
     set(LS.sha, remote.sha)
+    retireGithub()
     set(LS.media, JSON.stringify(media.map((m) => m.id)))
     set(LS.lastCloud, String(Date.now()))
     set(LS.dirty); set(LS.error)
@@ -228,7 +272,23 @@ export async function connectCloud(repo: string, token: string) {
 
 export function disconnectCloud() {
   Object.values(LS).filter((k) => k !== LS.device && k !== LS.lastFile).forEach((k) => set(k))
+  forgetVps()
   emit()
+}
+
+/** Eigenen Server verbinden. Meldet, ob dort schon ein Stand liegt. GitHub bleibt bis zur ersten Sicherung. */
+export async function connectServer(url: string, password: string, code: string) {
+  await connectVps(url, password, code)
+  set(LS.sha); set(LS.media); set(LS.error); set(LS.checked)
+  emit()
+  try {
+    const v = await vps.read()
+    if (!v) return undefined
+    const d = JSON.parse(new TextDecoder().decode(v.bytes)) as Snapshot
+    return { exportedAt: d.exportedAt, diary: d.diary.length, sessions: d.sessions.length }
+  } catch (e) {
+    forgetVps(); emit(); throw e
+  }
 }
 
 /**
@@ -238,10 +298,11 @@ export function disconnectCloud() {
 async function checkCloud() {
   if (!cloudReady() || !navigator.onLine || Date.now() - (Number(get(LS.checked)) || 0) < 86_400_000) return
   try {
-    await gh('')
+    if (provider() === 'vps') await vps.ping()
+    else await gh('')
     set(LS.checked, String(Date.now()))
   } catch (e) {
-    if (e instanceof GitHubError) { set(LS.error, e.message); emit() }
+    if (e instanceof RemoteError && e.status) { set(LS.error, e.message); emit() }
   }
 }
 

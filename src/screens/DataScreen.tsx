@@ -5,7 +5,7 @@ import { buildIcs, download, importFile } from '../lib/backup'
 import { setSetting, usePlans, useSetting } from '../lib/hooks'
 import { ago, daysSince } from '../lib/dates'
 import {
-  backupToCloud, backupToFile, connectCloud, disconnectCloud, lastBackup, requestPersist, restoreFromCloud,
+  backupToCloud, backupToFile, connectCloud, connectServer, disconnectCloud, lastBackup, requestPersist, restoreFromCloud,
   setAuto, storageInfo, useSync,
 } from '../lib/sync'
 
@@ -23,6 +23,11 @@ export default function DataScreen() {
   const [storage, setStorage] = useState<{ persisted: boolean; usage?: number }>()
   const [repo, setRepo] = useState('')
   const [token, setToken] = useState('')
+  const [server, setServer] = useState('')
+  const [code, setCode] = useState('')
+  const [pw, setPw] = useState('')
+  const [pw2, setPw2] = useState('')
+  const [form, setForm] = useState<'server' | 'github'>()
 
   useEffect(() => { storageInfo().then(setStorage) }, [])
 
@@ -54,7 +59,23 @@ export default function DataScreen() {
     }
   })
 
+  const connectSrv = () => run(async () => {
+    if (!server.trim() || pw.length < 10) throw new Error('Bitte Server-Adresse und ein Passwort mit mindestens 10 Zeichen eintragen.')
+    if (pw !== pw2) throw new Error('Die beiden Passwörter sind nicht gleich.')
+    const remote = await connectServer(server, pw, code)
+    setPw(''); setPw2(''); setCode(''); setForm(undefined)
+    if (remote && confirm(`Auf dem Server liegt schon ein Stand vom ${new Date(remote.exportedAt).toLocaleString('de-DE')} (${remote.diary} Tagebucheinträge, ${remote.sessions} Trainings).\n\nOK: diesen Stand auf das iPhone holen.\nAbbrechen: den Stand dieses iPhones hochladen.`)) {
+      await restoreFromCloud()
+      setMsg({ kind: 'info', text: 'Verbunden. Der Stand vom Server ist jetzt auf dem iPhone.' })
+    } else {
+      await backupToCloud({ force: true })
+      setMsg({ kind: 'info', text: 'Verbunden und verschlüsselt gesichert. Ab jetzt läuft die Sicherung automatisch.' })
+    }
+  })
+
   const conflict = sync.error?.includes('anderen Gerät')
+  const connected = !!sync.provider
+  const where = sync.provider === 'vps' ? `deinem Server ${sync.server}` : 'deinem privaten GitHub-Repo'
   const last = lastBackup(sync)
   const stale = daysSince(last) >= 7
 
@@ -65,9 +86,9 @@ export default function DataScreen() {
           <Note>Auf einem anderen Gerät wurde inzwischen gesichert. Bitte unten entscheiden, welcher Stand gilt. Bis dahin sichert die App nicht automatisch.</Note>
         ) : sync.error ? (
           <Note kind="danger">Automatische Sicherung gestört: {sync.error}</Note>
-        ) : sync.repo && sync.hasToken ? (
+        ) : connected ? (
           <Note kind="info" icon="check">
-            {sync.dirty ? 'Änderungen werden gleich gesichert.' : `Alles gesichert, zuletzt ${ago(sync.lastCloud)}.`} Jede Änderung landet automatisch in deinem privaten GitHub-Repo, jeder Stand bleibt dort abrufbar.
+            {sync.dirty ? 'Änderungen werden gleich gesichert.' : `Alles gesichert, zuletzt ${ago(sync.lastCloud)}.`} Jede Änderung landet automatisch {sync.provider === 'vps' ? 'verschlüsselt ' : ''}auf {where}, frühere Stände bleiben dort abrufbar.
           </Note>
         ) : (
           <Note kind={stale ? 'warn' : 'info'} icon={stale ? 'alert' : 'check'}>
@@ -79,7 +100,7 @@ export default function DataScreen() {
       {msg && <Section><Note kind={msg.kind} icon={msg.kind === 'info' ? 'check' : 'alert'}>{msg.text}</Note></Section>}
 
       {conflict && (
-        <Section head="Zwei Stände gefunden" foot="Alte Stände gehen in keinem Fall verloren, sie bleiben in der Git-Historie des Repos.">
+        <Section head="Zwei Stände gefunden" foot="Alte Stände gehen in keinem Fall verloren, sie bleiben als frühere Versionen gespeichert.">
           <Group>
             <Row chevron={false} title="Stand aus der Cloud holen" sub="Ersetzt die Daten auf diesem iPhone"
               onClick={() => confirm('Daten auf diesem iPhone durch den Cloud-Stand ersetzen?') && run(restoreFromCloud, 'Cloud-Stand übernommen.')} />
@@ -89,9 +110,8 @@ export default function DataScreen() {
         </Section>
       )}
 
-      <Section head="Automatische Cloud-Sicherung"
-        foot={sync.repo && sync.hasToken ? undefined : <>Ein privates GitHub-Repo nur für die Daten, z. B. „myhappyback-daten“, und ein Fine-grained Token mit Zugriff nur auf dieses Repo, Recht „Contents: Read and write“. Der Token bleibt auf diesem iPhone.</>}>
-        {sync.repo && sync.hasToken ? (
+      <Section head="Automatische Sicherung">
+        {connected && (
           <Group>
             <Row chevron={false} icon="cloud" tone="mint" title={sync.busy ? 'Sichert …' : 'Jetzt sichern'} detail={ago(sync.lastCloud)}
               onClick={() => !sync.busy && run(() => backupToCloud(), 'Gesichert.')} />
@@ -99,22 +119,54 @@ export default function DataScreen() {
               <span className="row__body"><span className="row__title">Automatisch sichern</span><span className="row__sub" style={{ display: 'block' }}>Wenige Sekunden nach jeder Änderung</span></span>
               <input type="checkbox" role="switch" className="switch" checked={sync.auto} onChange={(e) => setAuto(e.target.checked)} />
             </label>
-            <Row chevron={false} title="Aus der Cloud wiederherstellen" sub={sync.repo}
-              onClick={() => confirm('Alle Daten auf diesem iPhone durch den letzten Cloud-Stand ersetzen?') && run(restoreFromCloud, 'Wiederhergestellt.')} />
-            <Row chevron={false} danger title="Cloud-Sicherung trennen"
-              onClick={() => confirm('Verbindung trennen? Die Daten in der Cloud und auf dem iPhone bleiben erhalten.') && disconnectCloud()} />
+            <Row chevron={false} title="Wiederherstellen" sub={sync.provider === 'vps' ? `Letzter Stand von ${sync.server}` : sync.repo}
+              onClick={() => confirm('Alle Daten auf diesem iPhone durch den letzten gesicherten Stand ersetzen?') && run(restoreFromCloud, 'Wiederhergestellt.')} />
+            {sync.provider === 'github' && !form && (
+              <Row icon="spine" tone="mint" title="Auf eigenen Server umziehen" sub="Verschlüsselt, ohne ablaufenden Schlüssel" onClick={() => setForm('server')} />
+            )}
+            <Row chevron={false} danger title="Sicherung trennen"
+              onClick={() => confirm('Verbindung trennen? Die gesicherten Daten und die Daten auf dem iPhone bleiben erhalten.') && disconnectCloud()} />
           </Group>
-        ) : (
-          <Group>
-            <label className="field"><span className="field__label">GitHub-Repo</span>
-              <input value={repo} onChange={(e) => setRepo(e.target.value)} placeholder="name/myhappyback-daten" autoCapitalize="off" autoCorrect="off" spellCheck={false} />
-            </label>
-            <label className="field"><span className="field__label">Zugangs-Token</span>
-              <input type="password" value={token} onChange={(e) => setToken(e.target.value)} placeholder="github_pat_…" autoComplete="off" />
-            </label>
-            <Row chevron={false} icon="cloud" tone="mint" title={sync.busy ? 'Verbinde …' : 'Verbinden und sichern'}
-              onClick={() => repo.includes('/') && token && !sync.busy ? connect() : setMsg({ kind: 'danger', text: 'Bitte Repo als „name/repo“ und den Token eintragen.' })} />
-          </Group>
+        )}
+
+        {(form === 'server' || (!connected && form !== 'github')) && (
+          <>
+            <Group>
+              <label className="field"><span className="field__label">Server-Adresse</span>
+                <input value={server} onChange={(e) => setServer(e.target.value)} placeholder="ruecken.deinedomain.de" inputMode="url" autoCapitalize="off" autoCorrect="off" spellCheck={false} />
+              </label>
+              <label className="field"><span className="field__label">Einrichtungscode</span>
+                <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="nur beim ersten Gerät nötig" autoCapitalize="characters" autoCorrect="off" spellCheck={false} />
+              </label>
+              <label className="field"><span className="field__label">Passwort</span>
+                <input type="password" value={pw} onChange={(e) => setPw(e.target.value)} placeholder="mindestens 10 Zeichen" autoComplete="new-password" />
+              </label>
+              <label className="field"><span className="field__label">Passwort wiederholen</span>
+                <input type="password" value={pw2} onChange={(e) => setPw2(e.target.value)} autoComplete="new-password" />
+              </label>
+              <Row chevron={false} icon="cloud" tone="mint" title={sync.busy ? 'Verbinde …' : 'Verbinden und sichern'} onClick={() => !sync.busy && connectSrv()} />
+            </Group>
+            <p className="section__foot">Die Daten werden auf dem iPhone mit diesem Passwort verschlüsselt, der Server sieht nur Datensalat. Das Passwort gut aufbewahren, zum Beispiel im Passwort-Manager: Ohne es lässt sich die Sicherung nicht mehr öffnen.</p>
+            {!connected && <button className="btn btn--quiet" onClick={() => setForm('github')}>Stattdessen GitHub verwenden</button>}
+            {form === 'server' && connected && <button className="btn btn--quiet" onClick={() => setForm(undefined)}>Abbrechen</button>}
+          </>
+        )}
+
+        {!connected && form === 'github' && (
+          <>
+            <Group>
+              <label className="field"><span className="field__label">GitHub-Repo</span>
+                <input value={repo} onChange={(e) => setRepo(e.target.value)} placeholder="name/myhappyback-daten" autoCapitalize="off" autoCorrect="off" spellCheck={false} />
+              </label>
+              <label className="field"><span className="field__label">Zugangs-Token</span>
+                <input type="password" value={token} onChange={(e) => setToken(e.target.value)} placeholder="github_pat_…" autoComplete="off" />
+              </label>
+              <Row chevron={false} icon="cloud" tone="mint" title={sync.busy ? 'Verbinde …' : 'Verbinden und sichern'}
+                onClick={() => repo.includes('/') && token && !sync.busy ? connect() : setMsg({ kind: 'danger', text: 'Bitte Repo als „name/repo“ und den Token eintragen.' })} />
+            </Group>
+            <p className="section__foot">Ein privates GitHub-Repo nur für die Daten und ein Fine-grained Token mit Zugriff nur auf dieses Repo, Recht „Contents: Read and write“. Der Token bleibt auf diesem iPhone.</p>
+            <button className="btn btn--quiet" onClick={() => setForm(undefined)}>Zurück zum eigenen Server</button>
+          </>
         )}
       </Section>
 

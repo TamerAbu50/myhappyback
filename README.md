@@ -23,3 +23,14 @@ npm run build     # Ausgabe in dist/
 
 ## Auf das iPhone
 https://tamerabu50.github.io/myhappyback/ in Safari öffnen → Teilen → „Zum Home-Bildschirm“. Die App immer über dieses Symbol starten.
+
+## Eigener Sicherungsserver (optional)
+
+`server/` enthält einen kleinen Dienst ohne Abhängigkeiten (Node 22, Docker). Die App verschlüsselt alle Daten auf dem iPhone mit einem Schlüssel aus dem Passwort (PBKDF2, AES-GCM), der Server speichert nur verschlüsselte Pakete und die letzten 60 Stände.
+
+```bash
+git clone --depth 1 https://github.com/TamerAbu50/myhappyback.git /opt/myhappyback
+cd /opt/myhappyback/server && sudo bash install.sh ruecken.deinedomain.de
+```
+
+Das Skript prüft DNS, legt `.env` mit Einrichtungscode an, startet den Dienst auf `127.0.0.1:8787` und richtet HTTPS ein (eigener Caddy, wenn Port 80/443 frei sind, sonst Hinweise für den vorhandenen Webserver). Update: `git pull && docker compose up -d --build ruecken`.

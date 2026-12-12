@@ -31,7 +31,7 @@ export default function Today() {
   const sync = useSync()
   const hasData = useLiveQuery(async () => (await db.diary.count()) + (await db.sessions.count()) > 0)
   const last = lastBackup(sync)
-  const cloud = !!sync.repo && sync.hasToken
+  const cloud = !!sync.provider
   const backupIssue = sync.error ? `Sicherung gestört: ${sync.error}`
     // Mit Cloud: nur warnen, wenn Änderungen seit über einem Tag nicht hochgehen. Sonst nach einer Woche ohne Datei-Sicherung.
     : hasData && (cloud ? sync.dirty && daysSince(last) >= 1 : daysSince(last) >= 7) ? (cloud ? 'Deine letzten Einträge sind noch nicht in der Cloud. Einmal mit Internet öffnen oder unter Daten nachsehen.' : last ? `Letzte Sicherung ${ago(last)}. Jetzt sichern, damit nichts verloren geht.` : 'Deine Einträge sind noch nicht gesichert. Einmal einrichten, dann läuft es automatisch.')
