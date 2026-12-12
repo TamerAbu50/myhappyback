@@ -13,7 +13,8 @@ export function TabBar() {
   return (
     <nav className="tabbar" aria-label="Hauptnavigation">
       {TABS.map((t) => (
-        <NavLink key={t.to} to={t.to} end={t.end} className={({ isActive }) => `tab${isActive ? ' active' : ''}`}>
+        <NavLink key={t.to} to={t.to} end={t.end} className={({ isActive }) => `tab${isActive ? ' active' : ''}`}
+          onClick={() => navigator.vibrate?.(5)}>
           <Icon name={t.icon} />
           <span>{t.label}</span>
         </NavLink>

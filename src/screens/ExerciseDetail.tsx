@@ -19,16 +19,14 @@ export default function ExerciseDetail() {
       right={ex.source !== 'platzhalter' ? <Link className="navbtn" to={`/uebungen/${ex.id}/bearbeiten`}>Bearbeiten</Link> : undefined}>
       {img && <Section><img src={img} alt={`Foto: ${ex.title}`} className="photo photo--ex" /></Section>}
       <Section>
-        <Group>
-          <div className="facts">
+        <div className="facts">
             {ex.breaths
               ? <div className="fact"><b>{ex.breaths}</b><span>Atemzüge</span></div>
               : <div className="fact"><b>{ex.holdSeconds ?? '–'}</b><span>Sek. halten</span></div>}
             <div className="fact"><b>{ex.reps ?? '–'}</b><span>Wdh.</span></div>
             <div className="fact"><b>{ex.sets ?? '–'}</b><span>Sätze</span></div>
             <div className="fact"><b>{ex.restSeconds ?? '–'}</b><span>Sek. Pause</span></div>
-          </div>
-        </Group>
+        </div>
       </Section>
 
       {ex.source === 'platzhalter' && (

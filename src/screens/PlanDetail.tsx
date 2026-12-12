@@ -45,8 +45,7 @@ export default function PlanDetail() {
           </label>
           <label className="row" style={{ cursor: 'pointer' }}>
             <span className="row__body"><span className="row__title">Aktiv</span></span>
-            <input type="checkbox" checked={plan.active} onChange={(e) => save({ active: e.target.checked })}
-              style={{ width: 22, height: 22, accentColor: 'var(--accent)' }} />
+            <input type="checkbox" role="switch" className="switch" checked={plan.active} onChange={(e) => save({ active: e.target.checked })} />
           </label>
         </Group>
       </Section>
@@ -71,15 +70,15 @@ export default function PlanDetail() {
                   <span className="row__title" style={{ display: 'block' }}>{e?.title ?? 'Gelöschte Übung'}</span>
                   <span className="row__sub num" style={{ display: 'block' }}>{it.reps} × {it.breaths ? `${it.breaths} Atemzüge` : `${it.holdSeconds} s`}{it.sets > 1 ? ` · ${it.sets} Sätze` : ''} · {it.restSeconds} s Pause</span>
                 </span>
-                <button className="navbtn" aria-label="Nach oben" onClick={() => move(i, -1)} disabled={i === 0}><Icon name="back" className="up" /></button>
-                <button className="navbtn" aria-label="Entfernen" onClick={() => remove(i)}><Icon name="close" /></button>
+                <button className="navbtn navbtn--icon" aria-label="Nach oben" onClick={() => move(i, -1)} disabled={i === 0}><Icon name="back" className="up" /></button>
+                <button className="navbtn navbtn--icon" aria-label="Entfernen" onClick={() => remove(i)}><Icon name="close" /></button>
               </div>
             )
           })}
           {adding ? (
             available.map((e) => <Row key={e.id} onClick={() => add(e.id)} title={e.title} sub={e.approved ? undefined : 'nicht freigegeben'} chevron={false} />)
           ) : (
-            <Row onClick={() => setAdding(true)} title={<span style={{ color: 'var(--accent)' }}>Übung hinzufügen</span>} chevron={false} />
+            <Row onClick={() => setAdding(true)} icon="plus" title={<span style={{ color: 'var(--action-ink)', fontWeight: 650 }}>Übung hinzufügen</span>} chevron={false} />
           )}
         </Group>
       </Section>
@@ -87,7 +86,7 @@ export default function PlanDetail() {
       <Section>
         <div className="stack">
           <button className="btn" disabled={!plan.items.length} onClick={() => navigate(`/training/${plan.id}`)}><Icon name="play" /> Training starten</button>
-          <button className="btn btn--danger" onClick={async () => { if (confirm('Plan löschen?')) { await db.plans.delete(plan.id); navigate('/plan', { replace: true }) } }}>Plan löschen</button>
+          <button className="btn btn--danger-soft" onClick={async () => { if (confirm('Plan löschen?')) { await db.plans.delete(plan.id); navigate('/plan', { replace: true }) } }}>Plan löschen</button>
         </div>
       </Section>
     </Page>

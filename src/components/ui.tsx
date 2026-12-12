@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Icon } from './Icon'
 
-/** Seite mit iOS-Large-Title, der beim Scrollen in die Nav-Bar wandert. */
+/** Seite mit großem Titel, der beim Scrollen in die Leiste oben wandert. */
 export function Page({
   title, subtitle, back, right, sub, tabbed = true, children,
 }: {
@@ -21,7 +21,7 @@ export function Page({
   useEffect(() => {
     const el = sentinel.current
     if (!el) return
-    const io = new IntersectionObserver(([e]) => setStuck(!e.isIntersecting), { rootMargin: '-44px 0px 0px 0px' })
+    const io = new IntersectionObserver(([e]) => setStuck(!e.isIntersecting), { rootMargin: '-52px 0px 0px 0px' })
     io.observe(el)
     return () => io.disconnect()
   }, [])
@@ -31,8 +31,8 @@ export function Page({
       <header className={`navbar${stuck ? ' is-stuck' : ''}`}>
         <div className="navbar__left">
           {back && (
-            <button className="navbtn" onClick={() => (back === true ? navigate(-1) : navigate(back))}>
-              <Icon name="back" /> Zurück
+            <button className="navbtn navbtn--icon" aria-label="Zurück" onClick={() => (back === true ? navigate(-1) : navigate(back))}>
+              <Icon name="back" />
             </button>
           )}
         </div>
@@ -63,13 +63,27 @@ export function Group({ children }: { children: ReactNode }) {
   return <div className="group">{children}</div>
 }
 
+export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
+  return <div className={`card ${className}`}>{children}</div>
+}
+
+export type Tone = 'mint' | 'coral' | 'rose' | 'danger' | 'warn' | 'muted'
+const TONES: Record<Tone, [string, string]> = {
+  mint: ['rgba(126, 240, 200, 0.18)', '#a6f6db'],
+  coral: ['rgba(255, 156, 122, 0.2)', '#ffc0a8'],
+  rose: ['rgba(244, 160, 200, 0.2)', '#ffc6e0'],
+  danger: ['var(--danger)', 'var(--deep)'],
+  warn: ['var(--warn-soft)', 'var(--warn)'],
+  muted: ['rgba(255, 255, 255, 0.1)', 'var(--ink-2)'],
+}
+
 export function Row({
-  to, onClick, icon, iconBg, title, sub, detail, chevron = true, danger, leading,
+  to, onClick, icon, tone = 'mint', title, sub, detail, chevron = true, danger, leading,
 }: {
   to?: string
   onClick?: () => void
   icon?: string
-  iconBg?: string
+  tone?: Tone
   title: ReactNode
   sub?: ReactNode
   detail?: ReactNode
@@ -81,7 +95,7 @@ export function Row({
   const inner = (
     <>
       {icon && (
-        <span className="row__icon" style={iconBg ? { background: iconBg } : undefined}>
+        <span className="row__icon" style={{ '--tint': TONES[tone][0], '--tone': TONES[tone][1] } as CSSProperties}>
           <Icon name={icon} />
         </span>
       )}

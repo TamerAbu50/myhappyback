@@ -14,12 +14,12 @@ export default function Library() {
   )
 
   return (
-    <Page title="Übungen" right={<Link className="navbtn" to="/uebungen/neu" aria-label="Eigene Übung anlegen"><Icon name="plus" /></Link>}>
+    <Page title="Übungen" right={<Link className="navbtn navbtn--icon navbtn--accent" to="/uebungen/neu" aria-label="Eigene Übung anlegen"><Icon name="plus" /></Link>}>
       <Section>
         <input
           type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Suchen"
           aria-label="Übungen durchsuchen"
-          style={{ width: '100%', height: 36, border: 0, borderRadius: 10, padding: '0 12px', background: 'var(--fill)', fontSize: 17, outline: 'none' }}
+          className="search"
         />
       </Section>
       {all && list.length === 0 && <Empty icon="library">Keine Übung gefunden.</Empty>}
@@ -31,7 +31,7 @@ export default function Library() {
             <Group>
               {items.map((e) => (
                 <Row key={e.id} to={`/uebungen/${e.id}`} icon={CATEGORY[c].icon}
-                  iconBg={e.approved ? undefined : 'var(--label-3)'}
+                  tone={e.approved ? 'mint' : 'muted'}
                   title={e.title}
                   sub={
                     <>

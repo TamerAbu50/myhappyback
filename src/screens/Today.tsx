@@ -1,13 +1,23 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { db } from '../db/db'
-import { Group, Note, Page, Row, Section } from '../components/ui'
+import { Card, Group, Note, Row, Section } from '../components/ui'
 import { MoodPicker } from '../components/MoodPicker'
-import { formatLong } from '../lib/dates'
-import { useDiaryEntry, useProfile, useTodayPlans, useTodaySessions } from '../lib/hooks'
+import { Ring } from '../components/Orb'
 import { Icon } from '../components/Icon'
+import { ago, daysSince, formatLong, WEEKDAYS_SHORT } from '../lib/dates'
+import { useDiaryEntry, useProfile, useTodayPlans, useTodaySessions } from '../lib/hooks'
 import { lastBackup, useSync } from '../lib/sync'
-import { ago, daysSince } from '../lib/dates'
+import { useStats } from '../lib/rewards'
+import type { Plan } from '../db/types'
+
+export const planMinutes = (plan: Plan, spb = 6) =>
+  Math.max(5, Math.round(plan.items.reduce((t, i) => t + i.sets * i.reps * ((i.breaths ? i.breaths * spb : i.holdSeconds) + 8) + i.restSeconds * i.sets, 0) / 60))
+
+const greeting = () => {
+  const h = new Date().getHours()
+  return h < 11 ? 'Guten Morgen' : h < 17 ? 'Hallo' : 'Guten Abend'
+}
 
 export default function Today() {
   const plans = useTodayPlans()
@@ -15,6 +25,7 @@ export default function Today() {
   const entry = useDiaryEntry()
   const navigate = useNavigate()
   const profile = useProfile()
+  const stats = useStats()
   const placeholders = useLiveQuery(() => db.exercises.where('source').equals('platzhalter').count())
   const plan = plans?.[0]
   const sync = useSync()
@@ -23,45 +34,67 @@ export default function Today() {
   const backupIssue = sync.error ? `Sicherung gestört: ${sync.error}`
     : hasData && daysSince(last) >= 7 ? (last ? `Letzte Sicherung ${ago(last)}. Jetzt sichern, damit nichts verloren geht.` : 'Deine Einträge sind noch nicht gesichert. Einmal einrichten, dann läuft es automatisch.')
     : undefined
-  const done = plan && sessions?.some((s) => s.planId === plan.id && s.finishedAt)
+  const done = !!plan && !!sessions?.some((s) => s.planId === plan.id && s.finishedAt)
+  const week = stats?.week
 
   return (
-    <Page title="Heute" subtitle={formatLong()}>
-      <Section head="Wie geht es dir?" big>
-        <Group>
-          <MoodPicker />
-          {entry && <Row to="/tagebuch" title="Schmerz und Notiz ergänzen" detail={entry.pain != null ? `Schmerz ${entry.pain}` : undefined} />}
-        </Group>
-      </Section>
+    <main className="page">
+      <header className="hello">
+        <div>
+          <p className="hello__date">{formatLong()}</p>
+          <h1>{greeting()}</h1>
+        </div>
+        <Link to="/mehr/akut" className="sos" aria-label="Ich habe gerade Schmerzen: Sicherheits-Check und Sofortmaßnahmen">
+          <span><Icon name="bolt" /></span>Schmerzen?
+        </Link>
+      </header>
 
-      <Section head="Training" big foot={!plan ? 'Heute ist trainingsfrei. Pläne und Wochentage stellst du unter Plan ein.' : undefined}>
-        {plan ? (
-          <div className="stack">
-            <Group>
-              <Row to={`/plan/${plan.id}`} title={plan.name}
-                sub={`${plan.items.length} Übungen · etwa ${Math.max(5, Math.round(plan.items.reduce((t, i) => t + i.sets * i.reps * ((i.breaths ? i.breaths * 6 : i.holdSeconds) + 8) + i.restSeconds * i.sets, 0) / 60))} Minuten`}
-                detail={done ? <span className="badge badge--ok">Erledigt</span> : undefined} />
-            </Group>
-            <button className="btn" onClick={() => navigate(`/training/${plan.id}`)}>
-              <Icon name="play" /> {done ? 'Noch einmal trainieren' : 'Training starten'}
-            </button>
-          </div>
-        ) : (
-          <Group>
-            <Row to="/plan" icon="plan" title="Pläne ansehen" />
-          </Group>
-        )}
+      <Section>
+        <Card>
+          <MoodPicker title="Wie geht es dir?"
+            extra={entry && <Link to="/tagebuch">{entry.pain != null ? `Schmerz ${entry.pain}` : 'Schmerz +'}</Link>} />
+        </Card>
       </Section>
 
       <Section>
-        <Group>
-          <Row to="/mehr/akut" icon="bolt" iconBg="var(--danger)" title="Ich habe gerade Schmerzen" sub="Sicherheits-Check und Sofortmaßnahmen" />
-        </Group>
+        <Card>
+          <div className="trainer">
+            {week && <Ring value={week.done} max={Math.max(week.goal, week.done, 1)} label={week.done > week.goal ? String(week.done) : `${week.done}/${week.goal}`} sub={week.done > week.goal ? `Ziel ${week.goal}` : "Woche"} />}
+            <div style={{ minWidth: 0 }}>
+              <p className="trainer__name" style={{ marginTop: 0 }}>{plan ? plan.name : week?.met && week.done > 0 ? 'Wochenziel erreicht' : 'Heute trainingsfrei'}</p>
+              <p className="trainer__meta">
+                {plan ? `${done ? 'Heute erledigt' : 'Heute dran'} · ${plan.items.length} Übungen · etwa ${planMinutes(plan)} Min.`
+                  : week && week.goal > week.done ? `Noch ${week.goal - week.done} Training${week.goal - week.done === 1 ? '' : 's'} diese Woche` : 'Erholung gehört dazu.'}
+              </p>
+            </div>
+          </div>
+          {plan ? (
+            <button className={`btn btn--xl${done ? ' btn--tinted' : ''}`} onClick={() => navigate(`/training/${plan.id}`)}>
+              <Icon name="play" /> {done ? 'Noch einmal trainieren' : 'Training starten'}
+            </button>
+          ) : (
+            <Link className="btn btn--tinted" to="/plan" style={{ marginTop: 18 }}>Pläne ansehen</Link>
+          )}
+          {week && (
+            <div className="weekdots" aria-label="Diese Woche">
+              {week.days.map((d, i) => (
+                <div key={d.date} className={`weekdot${d.trained ? ' weekdot--done' : d.rest ? ' weekdot--rest' : d.planned && (d.future || d.today) ? ' weekdot--plan' : ''}${d.today ? ' weekdot--today' : ''}`}>
+                  <i aria-hidden="true">{d.trained ? <Icon name="check" /> : d.rest ? <Icon name="heart" /> : null}</i>
+                  <span>{WEEKDAYS_SHORT[i]}</span>
+                  <span className="visually-hidden">{d.trained ? 'trainiert' : d.rest ? 'Schontag' : d.planned ? 'geplant' : ''}</span>
+                </div>
+              ))}
+            </div>
+          )}
+          {!!stats?.streakWeeks && (
+            <p className="streak"><Icon name="sparkle" className="row__chev" /><span><b>{stats.streakWeeks} {stats.streakWeeks === 1 ? 'Woche' : 'Wochen'}</b> in Folge im Ziel. Schontage zählen mit.</span></p>
+          )}
+        </Card>
       </Section>
 
       {backupIssue && (
         <Section>
-          <Group><Row to="/mehr/daten" icon="cloud" iconBg="var(--warn)" title="Datensicherung" sub={backupIssue} /></Group>
+          <Group><Row to="/mehr/daten" icon="cloud" tone="warn" title="Datensicherung" sub={backupIssue} /></Group>
         </Section>
       )}
 
@@ -78,6 +111,6 @@ export default function Today() {
           </Note>
         </Section>
       )}
-    </Page>
+    </main>
   )
 }

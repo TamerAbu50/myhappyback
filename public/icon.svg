@@ -1,13 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="#3f7350"/>
-  <g fill="none" stroke="#fff" stroke-linecap="round" stroke-width="30">
-    <path d="M256 92c-38 44-38 92 0 132s38 88 0 132-38 60 0 64"/>
-  </g>
-  <g fill="#fff">
-    <rect x="196" y="118" width="120" height="26" rx="13"/>
-    <rect x="182" y="186" width="148" height="26" rx="13"/>
-    <rect x="190" y="254" width="132" height="26" rx="13"/>
-    <rect x="184" y="322" width="144" height="26" rx="13"/>
-    <rect x="200" y="390" width="112" height="26" rx="13"/>
-  </g>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#42348a"/><stop offset="0.6" stop-color="#4e3c97"/><stop offset="1" stop-color="#5a3e8e"/></linearGradient>
+    <radialGradient id="a" cx="0.9" cy="0" r="0.8"><stop offset="0" stop-color="#9678eb" stop-opacity="0.9"/><stop offset="1" stop-color="#9678eb" stop-opacity="0"/></radialGradient>
+    <radialGradient id="b" cx="0" cy="1" r="0.7"><stop offset="0" stop-color="#d06e96" stop-opacity="0.75"/><stop offset="1" stop-color="#d06e96" stop-opacity="0"/></radialGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5"><stop offset="0.5" stop-color="#aa8cff" stop-opacity="0.5"/><stop offset="1" stop-color="#aa8cff" stop-opacity="0"/></radialGradient>
+    <radialGradient id="orb" cx="0.38" cy="0.32" r="0.75"><stop offset="0" stop-color="#ecfff8"/><stop offset="0.22" stop-color="#7ef0c8"/><stop offset="0.5" stop-color="#6fc4ef"/><stop offset="0.78" stop-color="#9a7cf6"/><stop offset="1" stop-color="#6a4fc4"/></radialGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <rect width="512" height="512" fill="url(#a)"/>
+  <rect width="512" height="512" fill="url(#b)"/>
+  <circle cx="256" cy="256" r="230" fill="url(#glow)"/>
+  <circle cx="256" cy="256" r="196" fill="none" stroke="#fff" stroke-opacity="0.25" stroke-width="4"/>
+  <circle cx="256" cy="256" r="150" fill="url(#orb)"/>
+  <path d="M256 168c-22 26-22 54 0 78s22 52 0 78" fill="none" stroke="#22184a" stroke-width="18" stroke-linecap="round"/>
 </svg>

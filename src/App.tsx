@@ -12,7 +12,10 @@ import Diary from './screens/Diary'
 import More from './screens/More'
 import ProfileScreen from './screens/ProfileScreen'
 import Acute from './screens/Acute'
-import Knowledge from './screens/Knowledge'
+import Knowledge, { Article } from './screens/Knowledge'
+import Trend from './screens/Trend'
+import Report from './screens/Report'
+import Achievements from './screens/Achievements'
 import Assistant from './screens/Assistant'
 import DataScreen from './screens/DataScreen'
 
@@ -32,11 +35,15 @@ function Shell() {
         <Route path="/plan/:id" element={<PlanDetail />} />
         <Route path="/training/:planId" element={<Player />} />
         <Route path="/tagebuch" element={<Diary />} />
+        <Route path="/tagebuch/verlauf" element={<Trend />} />
         <Route path="/tagebuch/:date" element={<Diary />} />
         <Route path="/mehr" element={<More />} />
         <Route path="/mehr/profil" element={<ProfileScreen />} />
         <Route path="/mehr/akut" element={<Acute />} />
         <Route path="/mehr/wissen" element={<Knowledge />} />
+        <Route path="/mehr/wissen/:slug" element={<Article />} />
+        <Route path="/mehr/bericht" element={<Report />} />
+        <Route path="/mehr/erfolge" element={<Achievements />} />
         <Route path="/mehr/assistent" element={<Assistant />} />
         <Route path="/mehr/daten" element={<DataScreen />} />
         <Route path="*" element={<Today />} />

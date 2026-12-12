@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { Group, Note, Page, Row, Section } from '../components/ui'
 import { Icon } from '../components/Icon'
 import { SideText } from '../components/SideText'
@@ -27,6 +27,7 @@ const ORDER: Level[] = ['notruf', 'heute', 'bald']
 
 export default function Acute() {
   const profile = useProfile()
+  const navigate = useNavigate()
   const [checked, setChecked] = useState<string[]>([])
   const [cleared, setCleared] = useState(false)
   const level = ORDER.find((l) => FLAGS.some((f) => f.level === l && checked.includes(f.id)))
@@ -39,8 +40,7 @@ export default function Acute() {
         <Group>
           {FLAGS.map((f) => (
             <label key={f.id} className="row" style={{ cursor: 'pointer', alignItems: 'flex-start' }}>
-              <input type="checkbox" checked={checked.includes(f.id)} onChange={() => toggle(f.id)}
-                style={{ width: 22, height: 22, marginTop: 1, accentColor: 'var(--danger)', flex: 'none' }} />
+              <input type="checkbox" className="check" checked={checked.includes(f.id)} onChange={() => toggle(f.id)} />
               <span className="row__body"><span className="row__title" style={{ display: 'block' }}>{f.text}</span></span>
             </label>
           ))}
@@ -64,18 +64,18 @@ export default function Acute() {
         <>
           <Section head="Was dir jetzt helfen kann" big>
             <Group>
-              <Row icon="heat" iconBg="#ff9500" title="Wärme" sub="Wärmefunktion des TENS-Geräts oder Wärmflasche, 15 bis 20 Minuten. Nie heiß direkt auf die Haut." />
-              <Row icon="bolt" iconBg="#5856d6" title="TENS" sub={<SideText profile={profile} text="Schmerzprogramm (TENS) wählen, keine EMS-Kräftigung. Elektroden auf den verhärteten Muskel, bei dir L-Seite ({L}) zwischen oberer LWS und unterem Rippenbogen, nicht auf Knochen." />} />
+              <Row icon="heat" tone="coral" title="Wärme" sub="Wärmefunktion des TENS-Geräts oder Wärmflasche, 15 bis 20 Minuten. Nie heiß direkt auf die Haut." />
+              <Row icon="bolt" tone="rose" title="TENS" sub={<SideText profile={profile} text="Schmerzprogramm (TENS) wählen, keine EMS-Kräftigung. Elektroden auf den verhärteten Muskel, bei dir L-Seite ({L}) zwischen oberer LWS und unterem Rippenbogen, nicht auf Knochen." />} />
               <Row icon="bed" title="Entlastungshaltung" sub={profile?.relief
                 ? <SideText profile={profile} text={`${profile.relief}. Lagerung wie auf deinem Befundblatt markiert.`} />
                 : 'Noch nicht eingetragen (Mein Rücken → Befundblatt).'} />
-              <Row icon="lungs" iconBg="#30b0c7" title="Ruhig atmen" sub="Langsam ein- und ausatmen. Drehwinkelatmung nur, solange sie nicht wehtut." />
+              <Row icon="lungs" tone="mint" title="Ruhig atmen" sub="Langsam ein- und ausatmen. Drehwinkelatmung nur, solange sie nicht wehtut." />
             </Group>
           </Section>
           <Section foot="Wird es nach drei Tagen nicht besser oder nimmt es zu: ärztlich abklären lassen.">
             <div className="stack">
               <Link className="btn btn--tinted" to="/tagebuch">Schmerz im Tagebuch festhalten</Link>
-              <button className="btn btn--plain" disabled>Assistent fragen (folgt in Phase 3)</button>
+              <button className="btn btn--plain" onClick={() => navigate('/mehr/assistent', { state: { prompt: 'Ich habe gerade akute Rückenschmerzen. Keines der Warnzeichen trifft zu. Was kann ich jetzt tun?' } })}><Icon name="chat" /> Assistent fragen</button>
             </div>
           </Section>
         </>

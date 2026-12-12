@@ -93,7 +93,7 @@ export default function DataScreen() {
         foot={sync.repo && sync.hasToken ? undefined : <>Ein privates GitHub-Repo nur für die Daten, z. B. „myhappyback-daten“, und ein Fine-grained Token mit Zugriff nur auf dieses Repo, Recht „Contents: Read and write“. Der Token bleibt auf diesem iPhone.</>}>
         {sync.repo && sync.hasToken ? (
           <Group>
-            <Row chevron={false} icon="cloud" iconBg="var(--accent)" title={sync.busy ? 'Sichert …' : 'Jetzt sichern'} detail={ago(sync.lastCloud)}
+            <Row chevron={false} icon="cloud" tone="mint" title={sync.busy ? 'Sichert …' : 'Jetzt sichern'} detail={ago(sync.lastCloud)}
               onClick={() => !sync.busy && run(() => backupToCloud(), 'Gesichert.')} />
             <label className="row row--static">
               <span className="row__body"><span className="row__title">Automatisch sichern</span><span className="row__sub" style={{ display: 'block' }}>Wenige Sekunden nach jeder Änderung</span></span>
@@ -112,7 +112,7 @@ export default function DataScreen() {
             <label className="field"><span className="field__label">Zugangs-Token</span>
               <input type="password" value={token} onChange={(e) => setToken(e.target.value)} placeholder="github_pat_…" autoComplete="off" />
             </label>
-            <Row chevron={false} icon="cloud" iconBg="var(--accent)" title={sync.busy ? 'Verbinde …' : 'Verbinden und sichern'}
+            <Row chevron={false} icon="cloud" tone="mint" title={sync.busy ? 'Verbinde …' : 'Verbinden und sichern'}
               onClick={() => repo.includes('/') && token && !sync.busy ? connect() : setMsg({ kind: 'danger', text: 'Bitte Repo als „name/repo“ und den Token eintragen.' })} />
           </Group>
         )}
@@ -120,7 +120,7 @@ export default function DataScreen() {
 
       <Section head="Sicherung als Datei" foot="„In Dateien sichern“ wählen und einen Ordner in iCloud Drive nehmen. Ein Backup ersetzt beim Einspielen alle Daten, ein Übungspaket ergänzt nur. Den KI-Schlüssel und den Token enthält beides nicht.">
         <Group>
-          <Row chevron={false} icon="tray" iconBg="#5a8fd6" title="In iCloud Drive sichern" detail={ago(sync.lastFile)}
+          <Row chevron={false} icon="tray" tone="rose" title="In iCloud Drive sichern" detail={ago(sync.lastFile)}
             onClick={() => run(async () => { if (await backupToFile()) setMsg({ kind: 'info', text: 'Backup erstellt.' }) })} />
           <Row chevron={false} title="Backup oder Paket einspielen" onClick={() => file.current?.click()} />
         </Group>
@@ -155,7 +155,7 @@ export default function DataScreen() {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
               <span className="field__label">Dauer eines Atemzugs</span><b className="num">{spb} s</b>
             </div>
-            <input type="range" min={3} max={12} step={1} value={spb} aria-label="Dauer eines Atemzugs" onChange={(e) => setSetting('secPerBreath', Number(e.target.value))} />
+            <input className="range range--plain" type="range" min={3} max={12} step={1} value={spb} aria-label="Dauer eines Atemzugs" onChange={(e) => setSetting('secPerBreath', Number(e.target.value))} />
           </div>
         </Group>
       </Section>
@@ -170,7 +170,7 @@ export default function DataScreen() {
       </Section>
 
       <Section foot="Löscht nur die Daten auf diesem iPhone. Die Cloud-Sicherung bleibt erhalten und wird getrennt, damit sie nicht mit dem leeren Stand überschrieben wird.">
-        <button className="btn btn--danger" onClick={async () => {
+        <button className="btn btn--danger-soft" onClick={async () => {
           if (prompt('Wirklich alle Daten auf diesem iPhone löschen? Zum Bestätigen LÖSCHEN eintippen.')?.trim().toUpperCase() !== 'LÖSCHEN') return
           disconnectCloud()
           await db.delete(); location.reload()

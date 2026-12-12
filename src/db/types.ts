@@ -95,6 +95,9 @@ export interface Session {
   startedAt: number
   finishedAt?: number
   completed: string[] // exerciseIds
+  /** Befinden vor und nach dem Training, für die Auswertung. */
+  moodBefore?: Mood
+  moodAfter?: Mood
 }
 
 /** 1 = gut, 2 = okay, 3 = mäßig, 4 = schlecht */

@@ -5,7 +5,7 @@ import { useProfile } from '../lib/hooks'
 import { useMediaUrl } from '../lib/media'
 
 const REGIONS: Region[] = ['hochthorakal', 'thorakal', 'thorakolumbal', 'lumbal']
-const REGION_LABEL: Record<Region, string> = {
+export const REGION_LABEL: Record<Region, string> = {
   hochthorakal: 'Hochthorakal', thorakal: 'Thorakal (Brust)', thorakolumbal: 'Thorakolumbal (Übergang)', lumbal: 'Lumbal (Lende)',
 }
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1)

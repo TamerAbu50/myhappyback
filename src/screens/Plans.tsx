@@ -17,13 +17,13 @@ export default function Plans() {
     navigate(`/plan/${id}`)
   }
   return (
-    <Page title="Plan" right={<button className="navbtn" onClick={create} aria-label="Neuen Plan anlegen"><Icon name="plus" /></button>}>
+    <Page title="Plan" right={<button className="navbtn navbtn--icon navbtn--accent" onClick={create} aria-label="Neuen Plan anlegen"><Icon name="plus" /></button>}>
       {plans && plans.length === 0 && <Empty icon="plan">Noch kein Plan. Tippe auf +, um einen anzulegen.</Empty>}
       {plans && plans.length > 0 && (
         <Section head="Deine Pläne">
           <Group>
             {plans.map((p) => (
-              <Row key={p.id} to={`/plan/${p.id}`} icon="calendar" iconBg={p.active ? undefined : 'var(--label-3)'}
+              <Row key={p.id} to={`/plan/${p.id}`} icon="calendar" tone={p.active ? 'mint' : 'muted'}
                 title={p.name} sub={`${weekdayText(p.weekdays)} · ${p.items.length} Übungen`}
                 detail={p.active ? undefined : 'Pausiert'} />
             ))}

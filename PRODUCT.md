@@ -8,7 +8,7 @@ web
 
 ## Stack
 
-Installierbare PWA (Homescreen auf iPhone/Safari), Vite + React + TypeScript. Daten ausschließlich lokal auf dem Gerät (IndexedDB), Backup als Datei. Hosting statisch über GitHub Pages. KI über Claude API direkt aus dem Client, API-Key nur lokal auf dem Gerät gespeichert, abgesichert über Ausgabenlimit. Kein eigener Server. Erinnerungen über exportierte Kalendertermine (.ics) statt Web Push.
+Installierbare PWA (Homescreen auf iPhone/Safari), Vite + React + TypeScript. Daten lokal auf dem Gerät (IndexedDB), automatische Sicherung in ein privates GitHub-Repo plus Datei-Backup. Hosting statisch über GitHub Pages. KI über Claude API direkt aus dem Client, API-Key nur lokal auf dem Gerät gespeichert, abgesichert über Ausgabenlimit. Kein eigener Server. Erinnerungen über exportierte Kalendertermine (.ics) statt Web Push.
 
 ## Users
 
@@ -29,16 +29,16 @@ Training auf der Matte, an der Sprossenwand, auf Hocker oder Pezziball; das iPho
 ## Capabilities and Constraints
 
 - Bibliothek (Startbestand aus dem Therapiebuch der Schroth-Klinik, noch zu übertragen), eigene Übungen, Trainingsplan mit Wochentagen, Player mit Timer und Atemkommandos (Sprachansagen später, ggf. ElevenLabs)
-- Tagebuch mit 4 Smiley-Stufen (gut bis schlecht), optional Schmerz 0–10, Körperstelle, Tags
+- Tagebuch mit 4 Smiley-Stufen (gut bis schlecht), optional Schmerz 0–10, Körperkarte, Tags; Monatskalender, Verlauf mit Zusammenhängen, Arztbericht zum Drucken
+- Belohnung: Wochenziel, Wochenserie, Abzeichen, Feier nach dem Training
 - Akutmodus: fester Red-Flag-Check vor allen Tipps, dann persönliche Sofortmaßnahmen, dann KI
 - KI-Assistent mit Profil und Tagebuch als Kontext, schlägt nur vor, ändert nichts ohne Bestätigung
 - Übungsbilder: generierte Illustrationen, je Übung gegen das Therapiebuch geprüft und von der Nutzerin freigegeben
 - Keine Diagnosen, kein Ersatz für Arzt oder Therapeutin
-- Offen: genaue Übungsliste, Schroth-Typ, Cobb-Winkel (kommen aus dem Therapiebuch/Befund)
 
 ## Evidence on Hand
 
-Therapiebuch der Schroth-Klinik mit individuellen Übungen, vollständige Diagnose und Röntgenbilder (werden nachgereicht). Bis dahin sind alle Übungsinhalte Platzhalter und als solche gekennzeichnet.
+Therapiebuch der Schroth-Klinik und Befund liegen vor und kommen per privatem Paket in die App, nie ins öffentliche Repo.
 
 ## Product Principles
 
@@ -54,4 +54,4 @@ Große Touch-Ziele und gut lesbare Schrift aus 1–2 m Abstand im Player; ruhige
 
 ## Brand Commitments
 
-Gewählt am 12.12.2026: der vertraute Standard einer iOS-Gesundheits-App, ohne Ironie und ohne eingeschmuggelte Eigenheiten. Maßstab ist die Verarbeitungsqualität von Apple Health und Apple Fitness: Systemschrift, Large Titles, gruppierte Listen, Tab-Leiste unten, ein ruhiger Akzent in Salbeigrün, Hell- und Dunkelmodus nach Systemeinstellung.
+Neu gewählt am 12.12.2026 (ersetzt den iOS-Standard vom selben Tag): „Atem-Orb“ in heller Dämmerung. Modern, freundlich und belohnend statt Gesundheitsformular. Lila-Verlauf, heller als der erste Entwurf (die Variante Weiß zu Rosé wurde gebaut und vom Nutzer zugunsten des Lilas verworfen). Glas-Kacheln, ein leuchtender Orb von Mint über Himmelblau zu Violett ist das Herzstück und atmet im Training mit. Aktion und Erfolg in Mint, Akut in Koralle-Rot. Display-Schrift Gabarito, Text in Systemschrift. Ein fester Look, kein Hell/Dunkel-Wechsel. Positives Feedback bei jeder Eingabe, Feier nach jedem Training, Wochenziel mit Abzeichen; Schmerztage brechen keine Serie.

@@ -50,15 +50,16 @@ Wichtig für iOS: Die App immer vom Homescreen starten. Daten einer Website, die
 |---|---|---|
 | **0 · Grundlage** | Projekt, Design-System, Datenmodell, Navigation, Profil, Platzhalter-Übungen | ✓ erledigt |
 | **1 · Training** | Therapiebuch übertragen, Bibliothek, eigene Übungen, Trainingsplan, Player | ✓ weitgehend: Therapiebuch per privatem Paket, eigene Übungen mit Foto, Player mit Atemzügen |
-| **2 · Tagebuch** | Smiley-Abfrage, Schmerz, Körperkarte, Verlauf, Kalender-Erinnerungen | Verlauf wird sichtbar |
-| **3 · Sicherheit & KI** | Akutmodus, Wissen, KI-Assistent | Hilfe in Schmerzsituationen |
-| **4 · Feinschliff** | Sprachansagen, Arzt-Export | Vollständige App |
+| **2 · Tagebuch** | Smiley-Abfrage, Schmerz, Körperkarte, Kalender, Verlauf mit Zusammenhängen, Arztbericht | ✓ erledigt (Kalender-Erinnerungen bleiben in den Einstellungen) |
+| **3 · Sicherheit & KI** | Akutmodus, Wissen, KI-Assistent | ✓ erledigt: Assistent mit Claude, Wissensartikel, Akutmodus verknüpft |
+| **Design 2027** | Atem-Orb hell, Wochenziel, Abzeichen, Feier nach dem Training | ✓ erledigt |
+| **4 · Feinschliff** | Sprachansagen | Vollständige App |
 
 ## 6. Was noch gebraucht wird
 
 - [x] Therapiebuch und Befund (Röntgenbilder vorerst nicht nötig)
 - [x] GitHub-Repo für Code und Hosting
-- [ ] Privates Daten-Repo + Token für die automatische Sicherung
+- [x] Privates Daten-Repo + Token für die automatische Sicherung
 - [ ] Anthropic-API-Key mit Ausgabenlimit (ab Phase 3)
 - [x] Entlastungslagerung geklärt
 

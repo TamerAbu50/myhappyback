@@ -89,7 +89,7 @@ export default function ExerciseEdit() {
         <Group>
           {img && <img src={img} alt="Foto der Übung" className="photo photo--ex" />}
           <label className="row" style={{ cursor: 'pointer' }}>
-            <span className="row__body"><span className="row__title" style={{ color: 'var(--accent)' }}>{img ? 'Foto ersetzen' : 'Foto hinzufügen'}</span></span>
+            <span className="row__body"><span className="row__title" style={{ color: 'var(--action-ink)' }}>{img ? 'Foto ersetzen' : 'Foto hinzufügen'}</span></span>
             <input type="file" accept="image/*" hidden onChange={(e) => pickImage(e.target.files?.[0])} />
           </label>
         </Group>
@@ -114,7 +114,7 @@ export default function ExerciseEdit() {
           <label className="field"><span className="field__label">Darauf achten, eine Zeile je Punkt</span><textarea value={f.mistakes} onChange={set('mistakes')} rows={3} /></label>
         </Group>
       </Section>
-      {existing && <Section><button className="btn btn--danger" onClick={remove}>Übung löschen</button></Section>}
+      {existing && <Section><button className="btn btn--danger-soft" onClick={remove}>Übung löschen</button></Section>}
     </Page>
   )
 }

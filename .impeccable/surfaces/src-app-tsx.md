@@ -6,12 +6,12 @@ related_targets: []
 ---
 
 ## Scope
-App-Shell und alle Bildschirme der PWA (Operate). Nutzerin: eine Person, iPhone, täglich, teils mit Schmerzen.
+App-Shell und alle Bildschirme der PWA (Operate). Nutzerin: eine Person, iPhone, täglich, teils mit Schmerzen. Redesign vom 12.12.2026: der iOS-Standard wird ersetzt (Farbwelt am selben Tag auf helles Lila umgestellt), auf Wunsch des Nutzers „modern 2027, macht Spaß, belohnt“.
 
 ## Direction contract
-THESIS: Ein Schroth-Begleiter, der sich anfühlt wie eine Apple-eigene Gesundheits-App; vertraut statt eigenwillig. Er verweigert das Web-Dashboard mit Karten-Raster und Hero-Kennzahlen.
-OWN-WORLD: iOS-Systemschrift (SF Pro über -apple-system), Large Titles, gruppierte Inset-Listen auf systemGroupedBackground, Salbeigrün als einziger Markenakzent, Stimmungsfarben nur für die vier Tagebuchstufen, gezeichnete Linien-Icons in einheitlicher Strichstärke, durchscheinende Tab-Leiste. Hell und dunkel nach System.
-STORY: Sie öffnet die App, sieht sofort, was heute ansteht und wie es ihr geht, startet das Training mit einem Tipp und dokumentiert abends in zwei Sekunden.
-FIRST VIEWPORT: Large Title „Heute“ mit Datum, darunter die Tagebuch-Frage mit vier gezeichneten Gesichtern in einer Zeile, darunter der heutige Plan als gruppierte Liste mit Startknopf, darunter „Ich habe gerade Schmerzen“ als ruhige, klar erkennbare Zeile. Tab-Leiste: Heute, Übungen, Plan, Tagebuch, Mehr.
-FORM: Kategorie-Standard (Canon), auf Wunsch der Nutzerin; seed:f3ee6f8999d607ef
+THESIS: Ein Atem-Begleiter, kein Formular. Herzstück ist ein leuchtender Atem-Orb, der mit jedem Atemzug wächst; die App verweigert das graue Gesundheitsformular mit gruppierten Listen und Haarlinien.
+OWN-WORLD: Helle Dämmerung: Lila-Verlauf (#4b3c9c bis #5e4199) mit kräftigem Violett-Licht oben rechts und Pink-Licht unten links wie im ersten Entwurf, bewusst heller als der erste Entwurf. Weiche Glas-Kacheln (weiß 10 %, 1px Lichtkante) statt Listen mit Haarlinien. Orb von Mint über Himmelblau zu Violett mit weichem Leuchten, Pause-Orb in Pfirsich/Koralle. Tinte fast weiß, dunkles Tintenviolett #22184a auf hellen Flächen. Aktion und Erfolg in Mint (Verlauf Mint zu Eisblau, Pillen-Knöpfe), Akut in Koralle-Rot. Display-Schrift Gabarito, Text in Systemschrift. Schwebende Glas-Tab-Leiste.
+STORY: Sie öffnet die App, sieht ihr Wochenziel und wie es ihr geht, tippt ein Gesicht (es leuchtet auf), startet das Training, atmet mit dem Orb und wird am Ende gefeiert. Schmerztage brechen nichts.
+FIRST VIEWPORT: Datum und Begrüßung oben links, daneben rechts die rote Pille „Schmerzen?“ zum Akutmodus; darunter die vier Gesichter als Bälle in einer Glas-Karte (nach dem Antippen wird die Überschrift zur Rückmeldung); darunter die Trainingsfläche mit Wochenring links, Plan-Name, Dauer und Mint-Startknopf über volle Breite, darunter die Wochenpunkte; Tab-Leiste schwebend unten.
+FORM: Atem-Orb (Kandidat 1 meiner Liste, als Pick gezeigt und vom Nutzer gewählt statt der gewürfelten Nr. 6); seed:c4c8565345ae0362. Erst hell (Weiß zu Rosé) gebaut, dann auf Wunsch des Nutzers zurück zum Lila des Entwurfs, nur heller. Signatur: der Orb atmet im Player im Takt (Einatmen wächst, Ausatmen sinkt), Feier-Bildschirm mit Lichtpunkten nach jedem Training.
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance

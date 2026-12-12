@@ -4,27 +4,33 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { db, uid } from '../db/db'
 import { Icon } from '../components/Icon'
 import { SideText } from '../components/SideText'
-import { MoodPicker } from '../components/MoodPicker'
+import { Orb } from '../components/Orb'
+import { Celebrate } from '../components/Celebrate'
 import { isoDate } from '../lib/dates'
 import { useProfile, useSetting } from '../lib/hooks'
 import { useMediaUrl } from '../lib/media'
 
 type Phase = 'ready' | 'hold' | 'rest' | 'done'
 
-function beep(freq = 880, ms = 160) {
+let audio: AudioContext | undefined
+function beep(freq = 880, ms = 160, vol = 0.2) {
   try {
-    const ctx = new AudioContext()
+    audio ??= new AudioContext()
+    const ctx = audio
     const o = ctx.createOscillator()
     const g = ctx.createGain()
+    o.type = 'sine'
     o.frequency.value = freq
     g.gain.setValueAtTime(0.0001, ctx.currentTime)
-    g.gain.exponentialRampToValueAtTime(0.2, ctx.currentTime + 0.02)
+    g.gain.exponentialRampToValueAtTime(vol, ctx.currentTime + 0.02)
     g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + ms / 1000)
     o.connect(g).connect(ctx.destination)
     o.start()
     o.stop(ctx.currentTime + ms / 1000)
   } catch { /* Ton ist optional */ }
 }
+/** Kleiner Dreiklang als akustisches Lob. */
+const chime = () => [523, 659, 784].forEach((f, i) => setTimeout(() => beep(f, 260, 0.14), i * 110))
 
 /** Hält den Bildschirm während des Trainings an. */
 function useWakeLock() {
@@ -49,6 +55,7 @@ export default function Player() {
   const [rep, setRep] = useState(1)
   const [phase, setPhase] = useState<Phase>('ready')
   const [left, setLeft] = useState(0)
+  const [paused, setPaused] = useState(false)
   const sessionId = useRef(uid())
   const completed = useRef<string[]>([])
 
@@ -57,38 +64,43 @@ export default function Player() {
   const img = useMediaUrl(ex?.imageId)
   const holdTotal = item ? (item.breaths ? item.breaths * spb : item.holdSeconds) : 0
 
-  // Sitzung anlegen
+  // Sitzung anlegen, mit Befinden vorher
   useEffect(() => {
     if (!plan) return
-    db.sessions.put({ id: sessionId.current, planId: plan.id, date: isoDate(), startedAt: Date.now(), completed: [] })
+    db.diary.get(isoDate()).then((d) =>
+      db.sessions.put({ id: sessionId.current, planId: plan.id, date: isoDate(), startedAt: Date.now(), completed: [], moodBefore: d?.mood }))
   }, [plan])
 
   // Countdown
   useEffect(() => {
-    if (phase !== 'hold' && phase !== 'rest') return
+    if ((phase !== 'hold' && phase !== 'rest') || paused) return
     if (left <= 0) {
       beep(phase === 'hold' ? 660 : 880)
       advance()
       return
     }
-    if (item?.breaths) {
+    if (phase === 'hold') {
       // Leiser Ton zu Beginn jedes Atemzugs
-      if ((holdTotal - left) % spb === 0 && left !== holdTotal && phase === 'hold') beep(440, 60)
+      if ((holdTotal - left) % spb === 0 && left !== holdTotal) beep(440, 60, 0.12)
     } else if (left <= 3) beep(520, 70)
     const t = setTimeout(() => setLeft((l) => l - 1), 1000)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, left])
+  }, [phase, left, paused])
 
   if (!plan || !exercises) return null
 
   function finishExercise() {
     if (ex) completed.current = [...new Set([...completed.current, ex.id])]
     db.sessions.update(sessionId.current, { completed: completed.current })
+    setPaused(false)
     if (idx + 1 >= plan!.items.length) {
       db.sessions.update(sessionId.current, { finishedAt: Date.now() })
+      chime()
       setPhase('done')
     } else {
+      beep(784, 120, 0.12)
+      navigator.vibrate?.(15)
       setIdx(idx + 1); setSet(1); setRep(1); setPhase('ready')
     }
   }
@@ -104,57 +116,78 @@ export default function Player() {
     }
   }
 
-  const startHold = () => { setLeft(holdTotal); setPhase('hold') }
+  const startHold = () => { setPaused(false); setLeft(holdTotal); setPhase('hold'); navigator.vibrate?.(10) }
   const goto = (d: -1 | 1) => {
     const n = idx + d
     if (n < 0 || n >= plan.items.length) return
-    setIdx(n); setSet(1); setRep(1); setPhase('ready')
+    setIdx(n); setSet(1); setRep(1); setPhase('ready'); setPaused(false)
   }
-  const progress = phase === 'done' ? 1 : idx / plan.items.length
 
   if (phase === 'done') {
-    return (
-      <div className="player">
-        <div />
-        <div className="player__main" style={{ textAlign: 'center' }}>
-          <h1 className="player__title">Geschafft.</h1>
-          <p className="player__step" style={{ color: 'var(--label-2)' }}>{plan.items.length} Übungen. Wie geht es dir jetzt?</p>
-          <div className="group"><MoodPicker /></div>
-        </div>
-        <button className="btn btn--xl" onClick={() => navigate('/', { replace: true })}>Fertig</button>
-      </div>
-    )
+    return <Celebrate sessionId={sessionId.current} exercises={completed.current.length} onDone={() => navigate('/', { replace: true })} />
   }
+
+  const elapsed = holdTotal - left
+  const breathNo = Math.min(item?.breaths ?? 0, Math.floor(elapsed / spb) + 1)
+  const inhale = elapsed % spb < spb / 2
 
   return (
     <div className="player">
       <div>
         <div className="player__top">
           <button className="navbtn" onClick={() => navigate(-1)}><Icon name="close" /> Beenden</button>
-          <span className="num" style={{ color: 'var(--label-2)', fontSize: 15 }}>Übung {idx + 1} von {plan.items.length}</span>
+          <span className="player__pos num">Übung {idx + 1} von {plan.items.length}</span>
         </div>
-        <div className="progress" aria-hidden="true"><i style={{ width: `${progress * 100}%` }} /></div>
+        <div className="segments" aria-hidden="true">
+          {plan.items.map((_, i) => <i key={i} className={i < idx ? 'done' : i === idx ? 'now' : ''} />)}
+        </div>
       </div>
 
       <div className="player__main">
-        <h1 className="player__title">{ex?.title ?? 'Übung fehlt'}</h1>
-        {phase === 'ready' && img && <img src={img} alt="" className="photo photo--ex" />}
-        {phase === 'ready' && ex && (
-          <ol className="steps group" style={{ fontSize: 19 }}>
-            {ex.steps.map((s, i) => <li key={i}><SideText text={s} profile={profile} /></li>)}
-          </ol>
+        <div>
+          <h1 className="player__title">{ex?.title ?? 'Übung fehlt'}</h1>
+        </div>
+
+        {phase === 'ready' && (
+          <>
+            {img && <img src={img} alt="" className="photo photo--ex" />}
+            {ex && (
+              <ol className="steps group">
+                {ex.steps.map((s, i) => <li key={i}><SideText text={s} profile={profile} /></li>)}
+              </ol>
+            )}
+          </>
         )}
-        {phase === 'hold' && item?.breaths ? (
-          <div className="timer timer--hold" aria-live="polite">
-            {Math.min(item.breaths, Math.floor((holdTotal - left) / spb) + 1)}
-            <small>Atemzug von {item.breaths} · Korrektur halten</small>
-          </div>
-        ) : (phase === 'hold' || phase === 'rest') && (
-          <div className={`timer${phase === 'hold' ? ' timer--hold' : ''}`} aria-live="polite">
-            {left}
-            <small>{phase === 'hold' ? 'Halten und atmen' : 'Pause'}</small>
+
+        {phase === 'hold' && (
+          <div className="orb-stage">
+            <Orb key={`${idx}-${set}-${rep}`} size={230} breath={spb} paused={paused} />
+            <div className="orb-stage__text" aria-live="polite">
+              {item?.breaths ? (
+                <>
+                  <div className="orb-stage__big">{paused ? 'Pause' : inhale ? 'Einatmen' : 'Ausatmen'}</div>
+                  <div className="orb-stage__small num">Atemzug {breathNo} von {item.breaths}</div>
+                </>
+              ) : (
+                <>
+                  <div className="orb-stage__num">{left}</div>
+                  <div className="orb-stage__small">{paused ? 'Pause' : 'Halten und atmen'}</div>
+                </>
+              )}
+            </div>
           </div>
         )}
+
+        {phase === 'rest' && (
+          <div className="orb-stage">
+            <Orb size={170} mint breath={spb} paused={paused} />
+            <div className="orb-stage__text" aria-live="polite">
+              <div className="orb-stage__num">{left}</div>
+              <div className="orb-stage__small">Kurz erholen</div>
+            </div>
+          </div>
+        )}
+
         {item && (
           <p className="player__count num">
             Wiederholung {rep} von {item.reps}{item.sets > 1 ? ` · Satz ${set} von ${item.sets}` : ''}
@@ -164,10 +197,15 @@ export default function Player() {
 
       <div className="player__nav">
         <button className="btn btn--plain btn--xl" aria-label="Vorherige Übung" onClick={() => goto(-1)} disabled={idx === 0}><Icon name="prev" /></button>
-        {phase === 'ready' && <button className="btn btn--xl" onClick={startHold}><Icon name="play" /> Halten</button>}
-        {phase === 'hold' && <button className="btn btn--tinted btn--xl" onClick={() => { setLeft(0) }}>Fertig</button>}
-        {phase === 'rest' && <button className="btn btn--tinted btn--xl" onClick={() => setPhase('ready')}>Pause überspringen</button>}
-        <button className="btn btn--plain btn--xl" aria-label="Nächste Übung" onClick={finishExercise}><Icon name="next" /></button>
+        {phase === 'ready' && <button className="btn btn--xl" onClick={startHold}><Icon name="play" /> {rep === 1 && set === 1 ? 'Los geht’s' : 'Weiter'}</button>}
+        {(phase === 'hold' || phase === 'rest') && (
+          <button className="btn btn--tinted btn--xl" onClick={() => setPaused((p) => !p)}>
+            <Icon name={paused ? 'play' : 'pause'} /> {paused ? 'Weiter' : 'Pause'}
+          </button>
+        )}
+        {phase === 'ready'
+          ? <button className="btn btn--plain btn--xl" aria-label="Übung überspringen" onClick={finishExercise}><Icon name="next" /></button>
+          : <button className="btn btn--plain btn--xl" aria-label={phase === 'rest' ? 'Pause überspringen' : 'Wiederholung beenden'} onClick={() => { setPaused(false); phase === 'rest' ? setPhase('ready') : setLeft(0) }}><Icon name="next" /></button>}
       </div>
     </div>
   )
