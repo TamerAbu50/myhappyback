@@ -396,14 +396,15 @@ input, textarea { caret-color: var(--mint); }
 .orb {
   --s: 1;
   position: relative; width: var(--size, 220px); aspect-ratio: 1; border-radius: 50%;
-  background: radial-gradient(circle at 38% 32%, #ecfff8 0%, var(--mint) 22%, #6fc4ef 50%, #9a7cf6 78%, #6a4fc4 100%);
+  /* Perlmutt: Weiß über Lavendel und Violett zu einem rosé Rand */
+  background: radial-gradient(circle at 38% 30%, #ffffff 0%, #f4ecff 14%, #d8c4ff 36%, #ad90f7 60%, #d48ac6 84%, #7c55cf 100%);
   box-shadow: 0 0 40px 4px rgba(126, 240, 200, 0.4), inset -20px -30px 60px rgba(60, 30, 130, 0.4);
   transform: scale(var(--s));
 }
 /* Leuchten als Verlauf statt großem Schatten: keine Kachel-Artefakte, wenig Rechenlast */
 .orb::before {
   content: ''; position: absolute; inset: -45%; border-radius: 50%; z-index: -1; pointer-events: none;
-  background: radial-gradient(circle, rgba(170, 140, 255, 0.45) 30%, rgba(126, 240, 200, 0.16) 48%, rgba(170, 140, 255, 0) 70%);
+  background: radial-gradient(circle, rgba(190, 160, 255, 0.5) 30%, rgba(244, 160, 200, 0.18) 48%, rgba(190, 160, 255, 0) 70%);
 }
 .orb--mint {
   background: radial-gradient(circle at 38% 32%, #fff4ec 0%, var(--peach) 28%, var(--coral) 62%, #d9688f 100%);
@@ -419,12 +420,32 @@ input, textarea { caret-color: var(--mint); }
   50% { transform: scale(1); }
 }
 .orb-stage { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 1; max-width: 340px; margin: 0 auto; }
-.orb-stage::before, .orb-stage::after {
-  content: ''; position: absolute; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.18);
+.orb-stage .orb, .orbit .orb { position: absolute; isolation: isolate; }
+
+/* Umlaufbahn: Lichtpunkt mit Spur zeigt die Zeit, Punkte auf der Bahn die Atemzüge */
+.orbit { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 1; max-width: 340px; margin: 0 auto; }
+.orbit__svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.orbit__track { fill: none; stroke: rgba(255, 255, 255, 0.12); stroke-width: 0.6; }
+.orbit__arc {
+  fill: none; stroke-width: 1.4; stroke-linecap: round;
+  stroke-dasharray: var(--c); stroke-dashoffset: var(--c);
+  filter: drop-shadow(0 0 1.5px rgba(255, 255, 255, 0.9)) drop-shadow(0 0 4px rgba(220, 196, 255, 0.8));
+  animation: orbit-arc var(--dur) linear forwards;
 }
-.orb-stage::before { inset: 0; }
-.orb-stage::after { inset: 9%; border-color: rgba(255, 255, 255, 0.3); }
-.orb-stage .orb { position: absolute; isolation: isolate; }
+.orbit__tick { fill: rgba(255, 255, 255, 0.28); transition: fill 0.4s, filter 0.4s; }
+.orbit__tick--on { fill: #fff; filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.95)); }
+.orbit__comet { position: absolute; inset: 0; pointer-events: none; animation: orbit-spin var(--dur) linear forwards; }
+.orbit__comet i {
+  position: absolute; left: 50%; top: 4%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%;
+  background: #fff; box-shadow: 0 0 8px 2px #fff, 0 0 22px 8px rgba(216, 190, 255, 0.75), 0 0 44px 14px rgba(244, 160, 200, 0.35);
+}
+.orbit--warm .orbit__arc { filter: drop-shadow(0 0 1.5px rgba(255, 255, 255, 0.9)) drop-shadow(0 0 4px rgba(255, 171, 138, 0.8)); }
+.orbit--warm .orbit__comet i { box-shadow: 0 0 8px 2px #fff, 0 0 22px 8px rgba(255, 194, 158, 0.75), 0 0 44px 14px rgba(255, 156, 122, 0.35); }
+.orbit--paused .orbit__arc, .orbit--paused .orbit__comet { animation-play-state: paused; }
+@keyframes orbit-arc { to { stroke-dashoffset: 0; } }
+@keyframes orbit-spin { to { transform: rotate(360deg); } }
+.player__main--mirror .orbit { max-width: 190px; }
+.player__main--mirror .orbit__comet i { width: 8px; height: 8px; margin: -4px 0 0 -4px; }
 .orb-stage__text { position: relative; z-index: 1; text-align: center; color: var(--deep); }
 .orb-stage__big { font-family: var(--display); font-size: 36px; line-height: 1; font-weight: 800; letter-spacing: -0.02em; }
 .orb-stage__num { font-family: var(--display); font-size: 84px; line-height: 1; font-weight: 750; font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
@@ -593,6 +614,9 @@ input, textarea { caret-color: var(--mint); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
   .orb--breathe { animation: none; transform: scale(0.9); }
+  /* Die Spur zeigt Zeit, keine Deko: sie läuft auch bei reduzierter Bewegung, nur der Lichtpunkt entfällt */
+  .orbit .orbit__arc { animation-duration: var(--dur) !important; }
+  .orbit .orbit__comet { display: none; }
   .spark { display: none; }
 }
 

@@ -4,7 +4,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { db, uid } from '../db/db'
 import { Icon } from '../components/Icon'
 import { SideText } from '../components/SideText'
-import { Orb } from '../components/Orb'
+import { Orb, Orbit } from '../components/Orb'
 import { Celebrate } from '../components/Celebrate'
 import { isoDate } from '../lib/dates'
 import { setSetting, useProfile, useSetting } from '../lib/hooks'
@@ -109,7 +109,6 @@ export default function Player() {
   const item = items[idx]
   const ex = exercises?.find((e) => e.id === item?.exerciseId)
   const img = useMediaUrl(ex?.imageId)
-  const video = useMediaUrl(ex?.videoId)
   const holdTotal = item ? (item.breaths ? item.breaths * spb : item.holdSeconds) : 0
 
   // Sitzung anlegen, mit Befinden vorher
@@ -219,9 +218,7 @@ export default function Player() {
 
         {phase === 'ready' && (
           <>
-            {!showMirror && (video
-              ? <video src={video} className="photo photo--ex" controls playsInline preload="metadata" aria-label={`Dein Video: ${ex?.title}`} />
-              : img && <img src={img} alt="" className="photo photo--ex" />)}
+            {!showMirror && img && <img src={img} alt="" className="photo photo--ex" />}
             {ex && (
               <ol className="steps group">
                 {ex.steps.map((s, i) => <li key={i}><SideText text={s} profile={profile} /></li>)}
@@ -231,8 +228,9 @@ export default function Player() {
         )}
 
         {phase === 'hold' && (
-          <div className="orb-stage">
-            <Orb key={`${idx}-${set}-${rep}`} size={showMirror ? 130 : 230} breath={spb} paused={paused} />
+          <Orbit runKey={`${idx}-${set}-${rep}`} duration={holdTotal} paused={paused}
+            ticks={item?.breaths ?? 0} lit={Math.floor(elapsed / spb)}>
+            <Orb key={`${idx}-${set}-${rep}`} size={showMirror ? 112 : 210} breath={spb} paused={paused} />
             <div className="orb-stage__text" aria-live="polite">
               {item?.breaths ? (
                 <>
@@ -246,17 +244,17 @@ export default function Player() {
                 </>
               )}
             </div>
-          </div>
+          </Orbit>
         )}
 
         {phase === 'rest' && (
-          <div className="orb-stage">
-            <Orb size={showMirror ? 110 : 170} mint breath={spb} paused={paused} />
+          <Orbit warm runKey={`r-${idx}-${set}`} duration={item?.restSeconds ?? 30} paused={paused}>
+            <Orb size={showMirror ? 100 : 170} mint breath={spb} paused={paused} />
             <div className="orb-stage__text" aria-live="polite">
               <div className="orb-stage__num">{left}</div>
               <div className="orb-stage__small">Kurz erholen</div>
             </div>
-          </div>
+          </Orbit>
         )}
 
         {item && (

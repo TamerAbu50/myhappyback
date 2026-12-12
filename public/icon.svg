@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#42348a"/><stop offset="0.6" stop-color="#4e3c97"/><stop offset="1" stop-color="#5a3e8e"/></linearGradient>
-    <radialGradient id="a" cx="0.9" cy="0" r="0.8"><stop offset="0" stop-color="#9678eb" stop-opacity="0.9"/><stop offset="1" stop-color="#9678eb" stop-opacity="0"/></radialGradient>
-    <radialGradient id="b" cx="0" cy="1" r="0.7"><stop offset="0" stop-color="#d06e96" stop-opacity="0.75"/><stop offset="1" stop-color="#d06e96" stop-opacity="0"/></radialGradient>
+    <linearGradient id="bg" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#4b3c9c"/><stop offset="0.6" stop-color="#5644a6"/><stop offset="1" stop-color="#5e4199"/></linearGradient>
+    <radialGradient id="a" cx="0.9" cy="0" r="0.8"><stop offset="0" stop-color="#a080f5" stop-opacity="0.95"/><stop offset="1" stop-color="#a080f5" stop-opacity="0"/></radialGradient>
+    <radialGradient id="b" cx="0" cy="1" r="0.7"><stop offset="0" stop-color="#de6296" stop-opacity="0.95"/><stop offset="1" stop-color="#de6296" stop-opacity="0"/></radialGradient>
     <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5"><stop offset="0.5" stop-color="#aa8cff" stop-opacity="0.5"/><stop offset="1" stop-color="#aa8cff" stop-opacity="0"/></radialGradient>
-    <radialGradient id="orb" cx="0.38" cy="0.32" r="0.75"><stop offset="0" stop-color="#ecfff8"/><stop offset="0.22" stop-color="#7ef0c8"/><stop offset="0.5" stop-color="#6fc4ef"/><stop offset="0.78" stop-color="#9a7cf6"/><stop offset="1" stop-color="#6a4fc4"/></radialGradient>
+    <radialGradient id="orb" cx="0.38" cy="0.32" r="0.75"><stop offset="0" stop-color="#ffffff"/><stop offset="0.14" stop-color="#f4ecff"/><stop offset="0.36" stop-color="#d8c4ff"/><stop offset="0.6" stop-color="#ad90f7"/><stop offset="0.84" stop-color="#d48ac6"/><stop offset="1" stop-color="#7c55cf"/></radialGradient>
   </defs>
   <rect width="512" height="512" fill="url(#bg)"/>
   <rect width="512" height="512" fill="url(#a)"/>
