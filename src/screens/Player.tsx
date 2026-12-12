@@ -176,7 +176,7 @@ export default function Player() {
         </div>
       </div>
 
-      <div className={`player__main${showMirror ? ' player__main--mirror' : ''}`}>
+      <div className={`player__main${showMirror ? ' player__main--mirror' : ''}${phase === 'ready' ? ' player__main--ready' : ''}`}>
         <div>
           <h1 className="player__title">{ex?.title ?? 'Übung fehlt'}</h1>
         </div>
