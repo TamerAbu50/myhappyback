@@ -11,6 +11,8 @@ export default defineConfig({
       registerType: 'prompt',
       injectRegister: false,
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
+      // Ansagen und Schrift auch offline verfügbar
+      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,woff2,mp3}'] },
       manifest: {
         name: 'Schroth-Begleiter',
         short_name: 'Rücken',

@@ -9,44 +9,9 @@ import { Celebrate } from '../components/Celebrate'
 import { isoDate } from '../lib/dates'
 import { setSetting, useProfile, useSetting } from '../lib/hooks'
 import { useMediaUrl } from '../lib/media'
+import { beep, chime, preloadVoice, say, stopVoice, trainingAudio, unlockAudio, type Clip } from '../lib/sound'
 
 type Phase = 'ready' | 'hold' | 'rest' | 'done'
-
-let audio: AudioContext | undefined
-function beep(freq = 880, ms = 160, vol = 0.2) {
-  try {
-    audio ??= new AudioContext()
-    const ctx = audio
-    const o = ctx.createOscillator()
-    const g = ctx.createGain()
-    o.type = 'sine'
-    o.frequency.value = freq
-    g.gain.setValueAtTime(0.0001, ctx.currentTime)
-    g.gain.exponentialRampToValueAtTime(vol, ctx.currentTime + 0.02)
-    g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + ms / 1000)
-    o.connect(g).connect(ctx.destination)
-    o.start()
-    o.stop(ctx.currentTime + ms / 1000)
-  } catch { /* Ton ist optional */ }
-}
-/** Kleiner Dreiklang als akustisches Lob. */
-const chime = () => [523, 659, 784].forEach((f, i) => setTimeout(() => beep(f, 260, 0.14), i * 110))
-
-/** Sprachansage, damit sie vor dem Spiegel nicht aufs Handy schauen muss. */
-let voiceOn = true
-function speak(text: string) {
-  const s = window.speechSynthesis
-  if (!voiceOn || !s) return
-  try {
-    s.cancel()
-    const u = new SpeechSynthesisUtterance(text)
-    u.lang = 'de-DE'
-    u.rate = 0.95
-    const v = s.getVoices().find((x) => x.lang.startsWith('de'))
-    if (v) u.voice = v
-    s.speak(u)
-  } catch { /* Ansage ist optional */ }
-}
 
 /** Frontkamera als Spiegel. Nur live, es wird nichts aufgenommen oder gespeichert. */
 function Mirror({ onFail }: { onFail: () => void }) {
@@ -89,9 +54,13 @@ export default function Player() {
   const [mirrorError, setMirrorError] = useState(false)
   const [params] = useSearchParams()
   const short = params.get('kurz') === '1'
-  voiceOn = voice
   useWakeLock()
-  useEffect(() => () => window.speechSynthesis?.cancel(), [])
+  useEffect(() => {
+    void preloadVoice()
+    trainingAudio(true)
+    return () => { stopVoice(); trainingAudio(false) }
+  }, [])
+  const speak = (c: Clip) => { if (voice) say(c) }
 
   const [idx, setIdx] = useState(0)
   const [set, setSet] = useState(1)
@@ -131,10 +100,10 @@ export default function Player() {
       if (item?.breaths) {
         const n = Math.floor(el / spb) + 1
         if (el > 0 && el % spb === 0) {
-          if (voice) speak(n === item.breaths ? 'Letzter Atemzug. Einatmen' : 'Einatmen')
+          if (voice) speak(n === item.breaths ? 'letzter' : 'einatmen')
           else beep(440, 60, 0.12) // Leiser Ton zu Beginn jedes Atemzugs
-        } else if (voice && el % spb === Math.ceil(spb / 2)) speak('Ausatmen')
-      } else if (voice && left <= 3 && holdTotal > 5) speak(String(left))
+        } else if (el % spb === Math.ceil(spb / 2)) speak('ausatmen')
+      } else if (left <= 3 && holdTotal > 5) speak((['eins', 'zwei', 'drei'] as const)[left - 1])
     } else if (left <= 3) beep(520, 70)
     const t = setTimeout(() => setLeft((l) => l - 1), 1000)
     return () => clearTimeout(t)
@@ -150,13 +119,12 @@ export default function Player() {
     if (idx + 1 >= items.length) {
       db.sessions.update(sessionId.current, { finishedAt: Date.now() })
       chime()
-      speak('Geschafft. Gut gemacht.')
+      speak('geschafft')
       setPhase('done')
     } else {
       beep(784, 120, 0.12)
       navigator.vibrate?.(15)
-      const next = exercises!.find((e) => e.id === items[idx + 1]?.exerciseId)
-      speak(`Nächste Übung: ${next?.title ?? ''}`)
+      speak('naechste')
       setIdx(idx + 1); setSet(1); setRep(1); setPhase('ready')
     }
   }
@@ -164,18 +132,18 @@ export default function Player() {
   function advance() {
     if (!item) return
     if (phase === 'hold') {
-      if (rep < item.reps) { setRep(rep + 1); setPhase('ready'); speak(`Gut. Wiederholung ${rep + 1} von ${item.reps}`); return }
-      if (set < item.sets) { setSet(set + 1); setRep(1); setLeft(item.restSeconds); setPhase('rest'); speak(`Pause. ${item.restSeconds} Sekunden`); return }
+      if (rep < item.reps) { setRep(rep + 1); setPhase('ready'); speak('gut'); return }
+      if (set < item.sets) { setSet(set + 1); setRep(1); setLeft(item.restSeconds); setPhase('rest'); speak('pause'); return }
       finishExercise()
     } else if (phase === 'rest') {
       setPhase('ready')
-      speak('Weiter geht’s')
+      speak('weiter')
     }
   }
 
   // Erste Ansage direkt im Antippen, sonst bleibt iOS stumm
-  const startHold = () => { setPaused(false); setLeft(holdTotal); setPhase('hold'); navigator.vibrate?.(10); speak(item?.breaths ? 'Einatmen' : `Halten. ${holdTotal} Sekunden`) }
-  const toggleVoice = () => { if (voice) window.speechSynthesis?.cancel(); else { voiceOn = true; speak('Ansage an') } setSetting('voice', !voice) }
+  const startHold = () => { setPaused(false); setLeft(holdTotal); setPhase('hold'); navigator.vibrate?.(10); unlockAudio(); speak(item?.breaths ? 'einatmen' : 'halten') }
+  const toggleVoice = () => { unlockAudio(); if (voice) stopVoice(); else say('an'); setSetting('voice', !voice) }
   const toggleMirror = () => { setMirrorError(false); setSetting('mirror', !mirror) }
   const showMirror = mirror && !mirrorError
   const goto = (d: -1 | 1) => {
